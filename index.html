@@ -1,0 +1,2929 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>分支转盘抽取器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17222c;
+      --muted: #8298a6;
+      --blue: #2c89a6;
+      --blue-soft: #edf7fb;
+      --line: #e4edf2;
+      --paper: #ffffff;
+      --red: #c90029;
+      --orange: #e64a26;
+      --yellow: #f0c246;
+      --green: #1ba894;
+      --purple: #7569d8;
+      --shadow: 0 18px 54px rgba(39, 66, 82, 0.13);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      color: var(--ink);
+      background: #f7fafc;
+    }
+
+    button, textarea, input { font: inherit; }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(330px, 430px) minmax(360px, 1fr);
+    }
+
+    .settings {
+      border-right: 1px solid var(--line);
+      background: var(--paper);
+      padding: 22px;
+      overflow: auto;
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--blue);
+      background: var(--blue-soft);
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0;
+    }
+
+    .desc, .hint {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .rule-list {
+      margin: 0;
+      padding-left: 18px;
+      color: #46616f;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 420px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      outline: none;
+      padding: 12px;
+      color: #18303d;
+      background: #fff;
+      line-height: 1.55;
+      font-family: Consolas, "Microsoft YaHei", monospace;
+      font-size: 13px;
+    }
+
+    textarea:focus {
+      border-color: #7cc5dc;
+      box-shadow: 0 0 0 3px rgba(44, 137, 166, 0.12);
+    }
+
+    .controls {
+      position: sticky;
+      bottom: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0), #fff 24%);
+    }
+
+    .admin-panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    .admin-panel h2 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .option-toggle {
+      width: 100%;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: #38515e;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .option-toggle input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 10px;
+      outline: none;
+      font: inherit;
+    }
+
+    .btn {
+      min-height: 42px;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 900;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .primary {
+      color: #fff;
+      background: #2586a1;
+      box-shadow: 0 10px 22px rgba(37, 134, 161, 0.23);
+    }
+
+    .secondary {
+      color: #38515e;
+      background: #edf5f9;
+    }
+
+    .ghost {
+      color: #65808f;
+      background: transparent;
+      border: 1px solid var(--line);
+    }
+
+    .phone-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      background:
+        radial-gradient(circle at 50% 28%, rgba(44, 137, 166, 0.08), transparent 25%),
+        linear-gradient(180deg, #f7fafc, #eef5f8);
+    }
+
+    .phone {
+      position: relative;
+      width: min(430px, calc(100vw - 32px));
+      min-height: min(760px, calc(100vh - 56px));
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .topbar {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      color: var(--blue);
+    }
+
+    .top-icon {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: #f3f8fb;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .screen {
+      display: grid;
+      justify-items: center;
+      align-content: start;
+      padding: 26px 22px 20px;
+      text-align: center;
+    }
+
+    .question {
+      min-height: 36px;
+      max-width: 330px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 18px;
+      border-radius: 8px;
+      color: var(--blue);
+      background: linear-gradient(90deg, #f2f7fa, #f5f2fb);
+      box-shadow: 0 10px 24px rgba(44, 137, 166, 0.08);
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1.3;
+    }
+
+    .answer {
+      height: 58px;
+      margin: 20px 0 8px;
+      display: grid;
+      place-items: center;
+      font-size: clamp(22px, 6vw, 33px);
+      font-weight: 900;
+      color: #111;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+
+    .selection-note {
+      width: min(100%, 330px);
+      min-height: 34px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 24px;
+      color: #4f6c79;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .wheel-shell {
+      position: relative;
+      width: min(100%, 360px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      margin-bottom: 22px;
+    }
+
+    .wheel-shadow {
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      background: #f4f7f9;
+      box-shadow: inset 0 0 0 1px #edf1f4, 0 20px 40px rgba(61, 88, 102, 0.13);
+    }
+
+    canvas {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      z-index: 1;
+    }
+
+    .hub {
+      position: absolute;
+      z-index: 3;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 8px 22px rgba(62, 79, 89, 0.2);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      border: 0;
+    }
+
+    .hub::after {
+      content: "";
+      width: 48px;
+      height: 48px;
+      border: 6px solid #d9dde1;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .hub:hover {
+      transform: scale(1.03);
+    }
+
+    .hub:focus-visible {
+      outline: 3px solid rgba(37, 134, 161, 0.35);
+      outline-offset: 4px;
+    }
+
+    .pointer {
+      position: absolute;
+      z-index: 4;
+      top: calc(50% - 72px);
+      pointer-events: none;
+      left: 50%;
+      width: 36px;
+      height: 52px;
+      transform: translateX(-50%);
+      clip-path: polygon(50% 0, 100% 42%, 68% 42%, 68% 100%, 32% 100%, 32% 42%, 0 42%);
+      background: #fff;
+      filter: drop-shadow(0 5px 8px rgba(62, 79, 89, 0.18));
+    }
+
+    .status {
+      width: min(100%, 330px);
+      min-height: 36px;
+      display: grid;
+      place-items: center;
+      color: var(--blue);
+      background: #f3f8fb;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 8px 12px;
+      line-height: 1.45;
+    }
+
+    .stats {
+      width: min(100%, 330px);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .stat {
+      border-radius: 8px;
+      background: #f6f9fb;
+      padding: 9px 10px;
+      color: #5b7380;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .stat b {
+      display: block;
+      margin-top: 2px;
+      color: #111;
+      font-size: 18px;
+    }
+
+    .character-stage {
+      width: min(100%, 330px);
+      min-height: 184px;
+      position: relative;
+      display: flex;
+      align-items: end;
+      justify-content: center;
+      gap: 18px;
+      margin-top: 12px;
+    }
+
+    .character-stage[hidden] {
+      display: none;
+    }
+
+    .battle-indicator {
+      position: absolute;
+      top: 0;
+      left: 4px;
+      z-index: 5;
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #e6edf2;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 12px 22px rgba(16, 48, 70, 0.13);
+    }
+
+    .battle-indicator[hidden] {
+      display: none;
+    }
+
+    .battle-indicator::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 6px;
+      background: #f3f8fb;
+    }
+
+    .sword {
+      position: absolute;
+      z-index: 1;
+      width: 6px;
+      height: 28px;
+      border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(90deg, #b8c5cf 0 35%, #ffffff 36% 62%, #8fa2af 63% 100%);
+      transform-origin: 50% 78%;
+    }
+
+    .sword::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -7px;
+      width: 5px;
+      height: 10px;
+      border-radius: 2px;
+      background: #6b3f20;
+      transform: translateX(-50%);
+    }
+
+    .sword::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 3px;
+      width: 18px;
+      height: 4px;
+      border-radius: 5px;
+      background: #c49a3a;
+      transform: translateX(-50%);
+      box-shadow: 0 1px 0 rgba(75, 47, 14, 0.22);
+    }
+
+    .sword-a {
+      transform: rotate(-42deg);
+    }
+
+    .sword-b {
+      transform: rotate(42deg);
+    }
+
+    .character-card {
+      width: 140px;
+      display: grid;
+      justify-items: center;
+      gap: 7px;
+      transform-origin: 50% 85%;
+    }
+
+    .character-card[hidden] {
+      display: none;
+    }
+
+    .character-sprite {
+      width: 132px;
+      height: 146px;
+      border: 1px solid #e9eef2;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 14px 28px rgba(61, 88, 102, 0.12);
+    }
+
+    .character-sprite img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      object-position: center bottom;
+    }
+
+    .character-name {
+      min-width: 74px;
+      border-radius: 8px;
+      background: #f3f8fb;
+      color: var(--blue);
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .character-card.is-attacking {
+      animation: characterAttack 0.5s ease both;
+    }
+
+    .character-card.enemy.is-attacking {
+      animation: characterEnemyAttack 0.5s ease both;
+    }
+
+    .character-card.is-hurt {
+      animation: characterHurt 0.48s ease both;
+    }
+
+    .path {
+      width: 100%;
+      display: flex;
+      gap: 6px;
+      padding: 18px 22px 24px;
+      overflow-x: auto;
+    }
+
+    .path-chip {
+      flex: 0 0 auto;
+      max-width: 150px;
+      border-radius: 999px;
+      padding: 7px 10px;
+      color: #526c79;
+      background: #eef5f8;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .path-chip.active {
+      color: #fff;
+      background: #2586a1;
+    }
+
+    .result-sheet {
+      position: absolute;
+      inset: auto 18px 18px;
+      z-index: 8;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 18px 46px rgba(47, 71, 83, 0.18);
+      padding: 16px;
+      transform: translateY(calc(100% + 28px));
+      transition: transform 0.32s ease;
+    }
+
+    .result-sheet.show { transform: translateY(0); }
+
+    .result-sheet h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+
+    .summary {
+      display: grid;
+      gap: 8px;
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    .summary-row {
+      display: grid;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f5f8fa;
+      color: #425764;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .summary-row b {
+      color: #111;
+      overflow-wrap: anywhere;
+    }
+
+    .pop { animation: pop 0.45s ease both; }
+    @keyframes pop {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes characterAttack {
+      0% { transform: translateX(0) rotate(0deg) scale(1); filter: none; }
+      35% { transform: translateX(24px) rotate(5deg) scale(1.04); filter: drop-shadow(10px 0 0 rgba(201, 0, 41, 0.22)); }
+      62% { transform: translateX(-6px) rotate(-2deg) scale(0.99); }
+      100% { transform: translateX(0) rotate(0deg) scale(1); filter: none; }
+    }
+
+    @keyframes characterEnemyAttack {
+      0% { transform: translateX(0) rotate(0deg) scale(1); filter: none; }
+      35% { transform: translateX(-24px) rotate(-5deg) scale(1.04); filter: drop-shadow(-10px 0 0 rgba(201, 0, 41, 0.22)); }
+      62% { transform: translateX(6px) rotate(2deg) scale(0.99); }
+      100% { transform: translateX(0) rotate(0deg) scale(1); filter: none; }
+    }
+
+    @keyframes characterHurt {
+      0% { transform: translateX(0); filter: none; opacity: 1; }
+      18% { transform: translateX(-10px) rotate(-3deg); filter: saturate(1.4) contrast(1.1) drop-shadow(0 0 0 rgba(201, 0, 41, 0.3)); }
+      36% { transform: translateX(9px) rotate(3deg); opacity: 0.78; }
+      54% { transform: translateX(-6px) rotate(-2deg); opacity: 1; }
+      100% { transform: translateX(0); filter: none; opacity: 1; }
+    }
+
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+      .settings {
+        order: 2;
+        border-right: 0;
+        border-top: 1px solid var(--line);
+      }
+      .phone-wrap { min-height: auto; }
+    }
+
+    @media (max-width: 480px) {
+      .phone-wrap { padding: 0; }
+      .phone {
+        width: 100vw;
+        min-height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .settings { padding: 18px; }
+      .controls { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="settings" aria-label="分支流程设置">
+      <div class="brand">
+        <div class="icon">⚙</div>
+        <div>
+          <h1>分支转盘流程</h1>
+          <p class="desc">结果可以决定下一步进入哪个转盘，选项也可以根据前面抽到的结果动态出现。</p>
+        </div>
+      </div>
+
+      <textarea id="configText" spellcheck="false" hidden></textarea>
+
+      <section class="admin-panel">
+        <h2>管理员手动选择</h2>
+        <p class="desc">选择当前转盘的结果，用同一套规则推进流程，方便复现和检查 bug。</p>
+        <select id="manualSelect"></select>
+        <div class="controls" style="position: static; padding-top: 10px; margin-top: 0; background: transparent;">
+          <button class="btn primary" id="manualBtn" type="button">手动确定</button>
+          <button class="btn ghost" id="refreshManualBtn" type="button">刷新选项</button>
+        </div>
+        <label class="option-toggle">
+          <input id="lingerToggle" type="checkbox" checked />
+          抽中后滞留 1.5 秒
+        </label>
+      </section>
+
+      <div class="controls">
+        <button class="btn primary" id="autoBtn" type="button">全程自动抽取</button>
+        <button class="btn secondary" id="pauseBtn" type="button" disabled>暂停</button>
+        <button class="btn secondary" id="nextBtn" type="button">抽当前转盘</button>
+        <button class="btn ghost" id="backBtn" type="button">回到上一步</button>
+        <button class="btn ghost" id="restartBtn" type="button">从头开始</button>
+        <button class="btn ghost" id="exampleBtn" type="button">恢复示例</button>
+      </div>
+      <p class="hint">现在先用 JSON 是为了把分支能力做完整。等你确定规则后，可以再把它做成更图形化的节点编辑器。</p>
+    </aside>
+
+    <section class="phone-wrap">
+      <div class="phone">
+        <div class="topbar">
+          <div class="top-icon">⚙</div>
+          <div class="top-icon">☰</div>
+        </div>
+
+        <div class="screen">
+          <div class="question" id="question">角色转盘：你抽到谁？</div>
+          <div class="answer" id="answer">???</div>
+          <div class="selection-note" id="selectionNote"></div>
+          <div class="wheel-shell">
+            <div class="wheel-shadow"></div>
+            <canvas id="wheel" width="900" height="900"></canvas>
+            <div class="pointer" aria-hidden="true"></div>
+            <button class="hub" id="hubBtn" type="button" aria-label="抽当前转盘"></button>
+          </div>
+          <div class="status" id="status">当前可抽选项会受前面结果影响</div>
+          <div class="stats" aria-label="角色属性">
+            <div class="stat">血量<b id="hpValue">4/4</b></div>
+            <div class="stat">攻击力<b id="attackValue">1</b></div>
+            <div class="stat" id="beastStat" hidden>神兽之力<b id="beastValue">无</b></div>
+            <div class="stat" id="sunStat" hidden>金乌之力<b id="sunValue">未获得</b></div>
+            <div class="stat" id="enemyStat" hidden>敌方血量<b id="enemyHpValue">4/4</b></div>
+            <div class="stat" id="enemyAttackStat" hidden>敌方攻击<b id="enemyAttackValue">1</b></div>
+          </div>
+          <div class="character-stage" id="characterStage" hidden>
+            <div class="battle-indicator" id="battleIndicator" hidden aria-label="战斗中">
+              <span class="sword sword-a"></span>
+              <span class="sword sword-b"></span>
+            </div>
+            <div class="character-card player" id="playerCharacterCard" hidden>
+              <div class="character-sprite">
+                <img id="playerCharacterImage" alt="我方角色形象" />
+              </div>
+              <div class="character-name" id="playerCharacterName"></div>
+            </div>
+            <div class="character-card enemy" id="enemyCharacterCard" hidden>
+              <div class="character-sprite">
+                <img id="enemyCharacterImage" alt="敌方角色形象" />
+              </div>
+              <div class="character-name" id="enemyCharacterName"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="path" id="path"></div>
+
+        <div class="result-sheet" id="resultSheet">
+          <h2>抽取完成</h2>
+          <div class="summary" id="summary"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const wheel = document.querySelector("#wheel");
+    const ctx = wheel.getContext("2d");
+    const configText = document.querySelector("#configText");
+    const question = document.querySelector("#question");
+    const answer = document.querySelector("#answer");
+    const selectionNote = document.querySelector("#selectionNote");
+    const statusText = document.querySelector("#status");
+    const hpValue = document.querySelector("#hpValue");
+    const attackValue = document.querySelector("#attackValue");
+    const beastStat = document.querySelector("#beastStat");
+    const beastValue = document.querySelector("#beastValue");
+    const sunStat = document.querySelector("#sunStat");
+    const sunValue = document.querySelector("#sunValue");
+    const enemyStat = document.querySelector("#enemyStat");
+    const enemyHpValue = document.querySelector("#enemyHpValue");
+    const enemyAttackStat = document.querySelector("#enemyAttackStat");
+    const enemyAttackValue = document.querySelector("#enemyAttackValue");
+    const characterStage = document.querySelector("#characterStage");
+    const battleIndicator = document.querySelector("#battleIndicator");
+    const playerCharacterCard = document.querySelector("#playerCharacterCard");
+    const playerCharacterImage = document.querySelector("#playerCharacterImage");
+    const playerCharacterName = document.querySelector("#playerCharacterName");
+    const enemyCharacterCard = document.querySelector("#enemyCharacterCard");
+    const enemyCharacterImage = document.querySelector("#enemyCharacterImage");
+    const enemyCharacterName = document.querySelector("#enemyCharacterName");
+    const pathEl = document.querySelector("#path");
+    const summary = document.querySelector("#summary");
+    const resultSheet = document.querySelector("#resultSheet");
+    const manualSelect = document.querySelector("#manualSelect");
+    const manualBtn = document.querySelector("#manualBtn");
+    const refreshManualBtn = document.querySelector("#refreshManualBtn");
+    const lingerToggle = document.querySelector("#lingerToggle");
+    const autoBtn = document.querySelector("#autoBtn");
+    const pauseBtn = document.querySelector("#pauseBtn");
+    const nextBtn = document.querySelector("#nextBtn");
+    const hubBtn = document.querySelector("#hubBtn");
+    const backBtn = document.querySelector("#backBtn");
+    const restartBtn = document.querySelector("#restartBtn");
+    const exampleBtn = document.querySelector("#exampleBtn");
+    const STORAGE_KEY = "branch-wheel-config-yongjie-v19";
+
+    const characterAssets = {
+      "胡桃": "assets/front-hutao.png",
+      "武田": "assets/front-wutian.png",
+      "火男": "assets/front-huonan.png",
+      "魏轻": "assets/front-weiqing.png",
+      "殷紫萍": "assets/front-yinzhiping.png",
+      "顾清寒": "assets/front-guqinghan.png",
+      "宁红叶": "assets/front-ninghongye.png",
+      "天海": "assets/front-tianhai.png"
+    };
+
+    const palette = [
+      ["#c90029", "#df1236"],
+      ["#e64a26", "#f16639"],
+      ["#f0c246", "#f5d76d"],
+      ["#1ba894", "#2bb8a4"],
+      ["#2586a1", "#3a9ab4"],
+      ["#7569d8", "#8a7be5"]
+    ];
+
+    const playerControlWheels = new Set(["role", "talent", "battle_duel", "battle_timing"]);
+
+    const defaultConfig = {
+      start: "map",
+      wheels: {
+        map: {
+          title: "地图转盘：本次事件发生在哪里？",
+          status: "地图抽取完成后，将进入角色选择转盘",
+          options: [
+            { text: "龙隐洞天", next: "role" },
+            { text: "聚窟洲", next: "role" }
+          ]
+        },
+        role: {
+          title: "角色选择转盘：本次登场角色是谁？",
+          status: "角色抽取结果会影响后续战斗、受击和特殊天赋判定",
+          options: [
+            { text: "胡桃", next: "talent", note: "初始血量 +5。无受击。", effects: { hpBonus: 5 } },
+            { text: "武田", next: "talent", note: "在之后的特殊天赋选项中，选中连招怪、牢底的连招，可以在博弈成功后对无受击英雄造成2倍伤害。无受击。" },
+            { text: "火男", next: "talent", note: "在特殊天赋选项中选中连招怪、牢底的连招后，对无受击英雄造成2倍伤害。有受击。" },
+            { text: "魏轻", next: "talent", note: "在战斗转盘博弈失败后，进入魏轻专属转盘。有受击。" },
+            { text: "殷紫萍", next: "talent", note: "初始血量 +3。有受击。", effects: { hpBonus: 3 } },
+            { text: "顾清寒", next: "talent", note: "战斗转盘博弈成功后，或者双方转到同一选项后，敌方获得流血buff，即每次敌方转动转盘后都扣1.5血，可叠加。有受击。" },
+            { text: "宁红叶", next: "talent", note: "战斗转盘中无视敌方角色特殊能力，无法无视特殊天赋。有受击。" },
+            { text: "天海", next: "talent", note: "战斗转盘博弈失败两次后，进入天海专属转盘。有受击。" }
+          ]
+        },
+        talent: {
+          title: "特殊天赋转盘：本局获得什么天赋？",
+          status: "特殊天赋会改变后续战斗转盘的判定规则",
+          options: [
+            { text: "连招怪", next: "drop", note: "选择特定英雄时，战斗转盘博弈成功两次视为获胜。" },
+            { text: "牢底的连招", next: "drop", note: "无视英雄，在战斗转盘中博弈成功两次时视为获胜。" },
+            { text: "打吗？打吗？", next: "drop", note: "两边战斗转盘抽到相同选项时，视为博弈成功。" },
+            { text: "搞笑赛冠军冬日川", next: "drop", note: "两边战斗转盘抽到相同选项时，视为博弈失败。" },
+            { text: "疯尤金的牛蹄", next: "drop", note: "抽中拉扯时恢复一点血量。" },
+            { text: "挨揍的桃", next: "drop", note: "战斗转盘中抽中振刀时重抽。" },
+            { text: "鹿之恶魔", next: "drop", note: "首次战斗失败时不会结束战斗，恢复至体力上限一半，并获得day2之力。" },
+            { text: "并非运冠", next: "drop", note: "每次击败对手，攻击力 +0.5。" },
+            { text: "刀房魔怔哥", next: "drop", note: "战斗时没有战斗时机转盘，会一直进行战斗博弈直到分出胜负。" },
+            { text: "双排修罗", next: "drop", note: "如果自己是女角色，攻击力 +1。" }
+          ]
+        },
+        drop: {
+          title: "地图跳点转盘：落点在哪里？",
+          status: "跳点选项会根据开局地图变化",
+          options: [
+            { text: "天人城", next: "loot_best", when: { map: "聚窟洲" }, note: "进入极品物资转盘。" },
+            { text: "落日寺", next: "loot_epic", when: { map: "聚窟洲" }, note: "进入史诗物资转盘。" },
+            { text: "不舟滩", next: "loot_normal", when: { map: "聚窟洲" }, note: "进入普通物资转盘。" },
+            { text: "野区", next: "loot_common", when: { map: "聚窟洲" }, note: "进入一般物资转盘。" },
+            { text: "紫府宫", next: "loot_epic", when: { map: "龙隐洞天" }, note: "进入史诗物资转盘，落地第一个事件转盘替换为紫府宫专属转盘。" },
+            { text: "极地城", next: "loot_best", when: { map: "龙隐洞天" }, note: "进入极品物资转盘，战斗胜利两场后进入红长剑专属转盘。" },
+            { text: "望山坞", next: "loot_epic", when: { map: "龙隐洞天" }, note: "进入史诗物资转盘。" },
+            { text: "野区", next: "loot_normal", when: { map: "龙隐洞天" }, note: "进入普通物资转盘。" }
+          ]
+        },
+        loot_best: {
+          title: "极品物资转盘：获得什么极品物资？",
+          status: "按权重抽取，抽中后自动结算血量与攻击力",
+          options: [
+            { text: "金刀金甲", next: "event_24_20", weight: 20, effects: { weapon: "金刀", armor: "金甲" } },
+            { text: "金刀紫甲", next: "event_24_20", weight: 40, effects: { weapon: "金刀", armor: "紫甲" } },
+            { text: "紫刀紫甲", next: "event_24_20", weight: 20, effects: { weapon: "紫刀", armor: "紫甲" } },
+            { text: "紫刀蓝甲", next: "event_24_20", weight: 20, effects: { weapon: "紫刀", armor: "蓝甲" } }
+          ]
+        },
+        loot_epic: {
+          title: "史诗物资转盘：获得什么史诗物资？",
+          status: "按权重抽取，抽中后自动结算血量与攻击力",
+          options: [
+            { text: "金刀金甲", next: "event_24_20", nextWhen: [{ when: { drop: "紫府宫" }, next: "zifugong_event" }], weight: 5, effects: { weapon: "金刀", armor: "金甲" } },
+            { text: "金刀紫甲", next: "event_24_20", nextWhen: [{ when: { drop: "紫府宫" }, next: "zifugong_event" }], weight: 15, effects: { weapon: "金刀", armor: "紫甲" } },
+            { text: "紫刀紫甲", next: "event_24_20", nextWhen: [{ when: { drop: "紫府宫" }, next: "zifugong_event" }], weight: 40, effects: { weapon: "紫刀", armor: "紫甲" } },
+            { text: "紫刀蓝甲", next: "event_24_20", nextWhen: [{ when: { drop: "紫府宫" }, next: "zifugong_event" }], weight: 20, effects: { weapon: "紫刀", armor: "蓝甲" } },
+            { text: "蓝刀蓝甲", next: "event_24_20", nextWhen: [{ when: { drop: "紫府宫" }, next: "zifugong_event" }], weight: 20, effects: { weapon: "蓝刀", armor: "蓝甲" } }
+          ]
+        },
+        loot_normal: {
+          title: "普通物资转盘：获得什么普通物资？",
+          status: "按权重抽取，抽中后自动结算血量与攻击力",
+          options: [
+            { text: "金刀紫甲", next: "event_24_20", weight: 5, effects: { weapon: "金刀", armor: "紫甲" } },
+            { text: "紫刀紫甲", next: "event_24_20", weight: 20, effects: { weapon: "紫刀", armor: "紫甲" } },
+            { text: "紫刀蓝甲", next: "event_24_20", weight: 30, effects: { weapon: "紫刀", armor: "蓝甲" } },
+            { text: "蓝刀蓝甲", next: "event_24_20", weight: 35, effects: { weapon: "蓝刀", armor: "蓝甲" } },
+            { text: "白刀蓝甲", next: "event_24_20", weight: 10, effects: { weapon: "白刀", armor: "蓝甲" } }
+          ]
+        },
+        loot_common: {
+          title: "一般物资转盘：获得什么一般物资？",
+          status: "按权重抽取，抽中后自动结算血量与攻击力",
+          options: [
+            { text: "紫刀紫甲", next: "event_24_20", weight: 20, effects: { weapon: "紫刀", armor: "紫甲" } },
+            { text: "蓝刀蓝甲", next: "event_24_20", weight: 50, effects: { weapon: "蓝刀", armor: "蓝甲" } },
+            { text: "白刀蓝甲", next: "event_24_20", weight: 30, effects: { weapon: "白刀", armor: "蓝甲" } }
+          ]
+        },
+        event_24_20: {
+          title: "24-20分钟事件转盘：这一阶段发生什么？",
+          status: "这一阶段可能直接进入战斗，也可能平稳过渡到下一阶段",
+          options: [
+            { text: "遭遇战", next: "battle", note: "先掉一滴血，进入战斗转盘。", effects: { selfHpDelta: -1 } },
+            { text: "无事发生", next: "event_20_18", note: "进入20-18分钟事件转盘。" },
+            { text: "主动出击", next: "battle", note: "敌方先掉一滴血，进入战斗转盘。", effects: { enemyHpDelta: -1 } }
+          ]
+        },
+        zifugong_event: {
+          title: "紫府宫特殊事件转盘：这一阶段发生什么？",
+          status: "紫府宫落点会用这个转盘替换第一个24-20分钟事件转盘",
+          options: [
+            { text: "遭遇战", next: "battle", weight: 20, note: "先掉一滴血，进入战斗转盘。", effects: { selfHpDelta: -1 } },
+            { text: "无事发生", next: "event_20_18", weight: 20, note: "进入20-18分钟事件转盘。" },
+            { text: "主动出击", next: "battle", weight: 20, note: "敌方先掉一滴血，进入战斗转盘。", effects: { enemyHpDelta: -1 } },
+            { text: "搜索内丹", next: "event_20_18", weight: 40, note: "血量 +3，进入20-18分钟事件转盘。", effects: { hpBonus: 3 } }
+          ]
+        },
+        battle: {
+          title: "敌方角色转盘：遭遇了谁？",
+          status: "进入战斗后，先抽取敌方角色",
+          options: [
+            { text: "胡桃", next: "enemy_talent", note: "敌方初始血量 +5。无受击。", effects: { enemyHpBonus: 5 } },
+            { text: "武田", next: "enemy_talent" },
+            { text: "火男", next: "enemy_talent" },
+            { text: "魏轻", next: "enemy_talent" },
+            { text: "殷紫萍", next: "enemy_talent", note: "敌方初始血量 +3。有受击。", effects: { enemyHpBonus: 3 } },
+            { text: "顾清寒", next: "enemy_talent" },
+            { text: "宁红叶", next: "enemy_talent" },
+            { text: "天海", next: "enemy_talent" }
+          ]
+        },
+        enemy_talent: {
+          title: "敌方特殊天赋转盘：敌方获得什么天赋？",
+          status: "抽完敌方天赋后，会根据跳点进入对应敌方物资转盘",
+          options: [
+            { text: "连招怪", next: "enemy_loot" },
+            { text: "牢底的连招", next: "enemy_loot" },
+            { text: "打吗？打吗？", next: "enemy_loot" },
+            { text: "搞笑赛冠军冬日川", next: "enemy_loot" },
+            { text: "疯尤金的牛蹄", next: "enemy_loot" },
+            { text: "挨揍的桃", next: "enemy_loot" },
+            { text: "鹿之恶魔", next: "enemy_loot" },
+            { text: "并非运冠", next: "enemy_loot" },
+            { text: "刀房魔怔哥", next: "enemy_loot" },
+            { text: "双排修罗", next: "enemy_loot" }
+          ]
+        },
+        enemy_loot: {
+          title: "敌方物资转盘：敌方拿到什么装备？",
+          status: "敌方装备池根据当前跳点对应的物资等级变化",
+          options: [
+            { text: "金刀金甲", next: "battle_duel", weight: 20, when: { drop: "天人城" }, effects: { enemyWeapon: "金刀", enemyArmor: "金甲" } },
+            { text: "金刀紫甲", next: "battle_duel", weight: 40, when: { drop: "天人城" }, effects: { enemyWeapon: "金刀", enemyArmor: "紫甲" } },
+            { text: "紫刀紫甲", next: "battle_duel", weight: 20, when: { drop: "天人城" }, effects: { enemyWeapon: "紫刀", enemyArmor: "紫甲" } },
+            { text: "紫刀蓝甲", next: "battle_duel", weight: 20, when: { drop: "天人城" }, effects: { enemyWeapon: "紫刀", enemyArmor: "蓝甲" } },
+            { text: "金刀金甲", next: "battle_duel", weight: 20, when: { drop: "极地城" }, effects: { enemyWeapon: "金刀", enemyArmor: "金甲" } },
+            { text: "金刀紫甲", next: "battle_duel", weight: 40, when: { drop: "极地城" }, effects: { enemyWeapon: "金刀", enemyArmor: "紫甲" } },
+            { text: "紫刀紫甲", next: "battle_duel", weight: 20, when: { drop: "极地城" }, effects: { enemyWeapon: "紫刀", enemyArmor: "紫甲" } },
+            { text: "紫刀蓝甲", next: "battle_duel", weight: 20, when: { drop: "极地城" }, effects: { enemyWeapon: "紫刀", enemyArmor: "蓝甲" } },
+
+            { text: "金刀金甲", next: "battle_duel", weight: 5, when: { drop: "落日寺" }, effects: { enemyWeapon: "金刀", enemyArmor: "金甲" } },
+            { text: "金刀紫甲", next: "battle_duel", weight: 15, when: { drop: "落日寺" }, effects: { enemyWeapon: "金刀", enemyArmor: "紫甲" } },
+            { text: "紫刀紫甲", next: "battle_duel", weight: 40, when: { drop: "落日寺" }, effects: { enemyWeapon: "紫刀", enemyArmor: "紫甲" } },
+            { text: "紫刀蓝甲", next: "battle_duel", weight: 20, when: { drop: "落日寺" }, effects: { enemyWeapon: "紫刀", enemyArmor: "蓝甲" } },
+            { text: "蓝刀蓝甲", next: "battle_duel", weight: 20, when: { drop: "落日寺" }, effects: { enemyWeapon: "蓝刀", enemyArmor: "蓝甲" } },
+            { text: "金刀金甲", next: "battle_duel", weight: 5, when: { drop: "紫府宫" }, effects: { enemyWeapon: "金刀", enemyArmor: "金甲" } },
+            { text: "金刀紫甲", next: "battle_duel", weight: 15, when: { drop: "紫府宫" }, effects: { enemyWeapon: "金刀", enemyArmor: "紫甲" } },
+            { text: "紫刀紫甲", next: "battle_duel", weight: 40, when: { drop: "紫府宫" }, effects: { enemyWeapon: "紫刀", enemyArmor: "紫甲" } },
+            { text: "紫刀蓝甲", next: "battle_duel", weight: 20, when: { drop: "紫府宫" }, effects: { enemyWeapon: "紫刀", enemyArmor: "蓝甲" } },
+            { text: "蓝刀蓝甲", next: "battle_duel", weight: 20, when: { drop: "紫府宫" }, effects: { enemyWeapon: "蓝刀", enemyArmor: "蓝甲" } },
+            { text: "金刀金甲", next: "battle_duel", weight: 5, when: { drop: "望山坞" }, effects: { enemyWeapon: "金刀", enemyArmor: "金甲" } },
+            { text: "金刀紫甲", next: "battle_duel", weight: 15, when: { drop: "望山坞" }, effects: { enemyWeapon: "金刀", enemyArmor: "紫甲" } },
+            { text: "紫刀紫甲", next: "battle_duel", weight: 40, when: { drop: "望山坞" }, effects: { enemyWeapon: "紫刀", enemyArmor: "紫甲" } },
+            { text: "紫刀蓝甲", next: "battle_duel", weight: 20, when: { drop: "望山坞" }, effects: { enemyWeapon: "紫刀", enemyArmor: "蓝甲" } },
+            { text: "蓝刀蓝甲", next: "battle_duel", weight: 20, when: { drop: "望山坞" }, effects: { enemyWeapon: "蓝刀", enemyArmor: "蓝甲" } },
+
+            { text: "金刀紫甲", next: "battle_duel", weight: 5, when: { drop: "不舟滩" }, effects: { enemyWeapon: "金刀", enemyArmor: "紫甲" } },
+            { text: "紫刀紫甲", next: "battle_duel", weight: 20, when: { drop: "不舟滩" }, effects: { enemyWeapon: "紫刀", enemyArmor: "紫甲" } },
+            { text: "紫刀蓝甲", next: "battle_duel", weight: 30, when: { drop: "不舟滩" }, effects: { enemyWeapon: "紫刀", enemyArmor: "蓝甲" } },
+            { text: "蓝刀蓝甲", next: "battle_duel", weight: 35, when: { drop: "不舟滩" }, effects: { enemyWeapon: "蓝刀", enemyArmor: "蓝甲" } },
+            { text: "白刀蓝甲", next: "battle_duel", weight: 10, when: { drop: "不舟滩" }, effects: { enemyWeapon: "白刀", enemyArmor: "蓝甲" } },
+            { text: "金刀紫甲", next: "battle_duel", weight: 5, when: { map: "龙隐洞天", drop: "野区" }, effects: { enemyWeapon: "金刀", enemyArmor: "紫甲" } },
+            { text: "紫刀紫甲", next: "battle_duel", weight: 20, when: { map: "龙隐洞天", drop: "野区" }, effects: { enemyWeapon: "紫刀", enemyArmor: "紫甲" } },
+            { text: "紫刀蓝甲", next: "battle_duel", weight: 30, when: { map: "龙隐洞天", drop: "野区" }, effects: { enemyWeapon: "紫刀", enemyArmor: "蓝甲" } },
+            { text: "蓝刀蓝甲", next: "battle_duel", weight: 35, when: { map: "龙隐洞天", drop: "野区" }, effects: { enemyWeapon: "蓝刀", enemyArmor: "蓝甲" } },
+            { text: "白刀蓝甲", next: "battle_duel", weight: 10, when: { map: "龙隐洞天", drop: "野区" }, effects: { enemyWeapon: "白刀", enemyArmor: "蓝甲" } },
+            { text: "紫刀紫甲", next: "battle_duel", weight: 20, when: { map: "聚窟洲", drop: "野区" }, effects: { enemyWeapon: "紫刀", enemyArmor: "紫甲" } },
+            { text: "蓝刀蓝甲", next: "battle_duel", weight: 50, when: { map: "聚窟洲", drop: "野区" }, effects: { enemyWeapon: "蓝刀", enemyArmor: "蓝甲" } },
+            { text: "白刀蓝甲", next: "battle_duel", weight: 30, when: { map: "聚窟洲", drop: "野区" }, effects: { enemyWeapon: "白刀", enemyArmor: "蓝甲" } }
+          ]
+        },
+        battle_duel: {
+          title: "战斗博弈转盘：本轮出招是？",
+          status: "先抽取我方出招，然后进入敌方战斗博弈转盘",
+          options: [
+            { text: "蓄力", next: "enemy_battle_duel" },
+            { text: "白刀", next: "enemy_battle_duel" },
+            { text: "振刀", next: "enemy_battle_duel" }
+          ]
+        },
+        enemy_battle_duel: {
+          title: "敌方战斗博弈转盘：敌方出招是？",
+          status: "敌方转盘与我方一致，转完后统一结算本轮博弈",
+          options: [
+            { text: "蓄力", next: "battle_timing" },
+            { text: "白刀", next: "battle_timing" },
+            { text: "振刀", next: "battle_timing" }
+          ]
+        },
+        battle_timing: {
+          title: "战斗时机转盘：下一步怎么打？",
+          status: "继续博弈会回到战斗博弈转盘，拉扯会进入拉扯转盘",
+          options: [
+            { text: "继续博弈", next: "battle_duel", weight: 70 },
+            { text: "拉扯", next: "battle_pull", weight: 30 }
+          ]
+        },
+        battle_pull: {
+          title: "战斗拉扯转盘：拉扯结果是？",
+          status: "拉药会恢复血量，逃跑会进入逃跑判定转盘",
+          options: [
+            { text: "拉药", next: "battle_timing", weight: 80, note: "血量恢复2点，不超过上限。", effects: { heal: 2 } },
+            { text: "逃跑", next: "battle_escape", weight: 20, note: "进入战斗逃跑转盘。" }
+          ]
+        },
+        battle_escape: {
+          title: "战斗逃跑转盘：能否逃脱？",
+          status: "逃跑失败会回到战斗博弈，逃跑成功进入下个时间段事件",
+          options: [
+            { text: "逃跑失败", next: "battle_duel", weight: 70, note: "逃跑失败，回到战斗博弈转盘。" },
+            { text: "逃跑成功", next: "event_20_18", weight: 30, note: "逃跑成功，进入下一时间段事件转盘。" }
+          ]
+        },
+        wei_qing_special: {
+          title: "魏轻专属转盘：反击判定",
+          status: "魏轻在战斗博弈失败后进入这里",
+          options: [
+            { text: "反击成功", next: "battle_timing", weight: 70, note: "对敌方造成当前攻击力伤害。", effects: { damageEnemyByAttack: 1 } },
+            { text: "反击失败", next: "battle_timing", weight: 30, note: "不造成伤害。" }
+          ]
+        },
+        tianhai_special: {
+          title: "天海专属转盘：金刚判定",
+          status: "天海在战斗博弈失败两次后进入这里",
+          options: [
+            { text: "恢复至满血", next: "battle_timing", weight: 50, note: "恢复至满血。", effects: { healFull: true } },
+            { text: "震击敌方", next: "battle_timing", weight: 50, note: "对敌方造成3点伤害。", effects: { enemyHpDelta: -3 } }
+          ]
+        },
+        enemy_wei_qing_special: {
+          title: "敌方魏轻专属转盘：反击判定",
+          status: "敌方魏轻在战斗博弈失败后进入这里",
+          options: [
+            { text: "反击成功", next: "battle_timing", weight: 70, note: "敌方对我方造成当前攻击力伤害。", effects: { damagePlayerByEnemyAttack: 1 } },
+            { text: "反击失败", next: "battle_timing", weight: 30, note: "不造成伤害。" }
+          ]
+        },
+        enemy_tianhai_special: {
+          title: "敌方天海专属转盘：金刚判定",
+          status: "敌方天海在战斗博弈失败两次后进入这里",
+          options: [
+            { text: "恢复至满血", next: "battle_timing", weight: 50, note: "敌方恢复至满血。", effects: { enemyHealFull: true } },
+            { text: "震击我方", next: "battle_timing", weight: 50, note: "对我方造成3点伤害。", effects: { selfHpDelta: -3 } }
+          ]
+        },
+        red_sword_special: {
+          title: "红长剑专属转盘：获得红武器",
+          status: "极地城战斗胜利两场后进入这里",
+          options: [
+            { text: "获得红武器", next: "event_20_18", weight: 100, note: "获得红武器：攻击力 +2.5，博弈成功后恢复1血量。", effects: { weapon: "红武器", redWeapon: true } }
+          ]
+        },
+        event_20_18: {
+          title: "20-18分钟事件转盘：这一阶段发生什么？",
+          status: "进入回阳会直接进入下一场战斗，无事发生则进入18-15分钟事件",
+          options: [
+            { text: "进入回阳", next: "battle", weight: 60, note: "之后进入下一场战斗，胜利后选择神兽之力。", effects: { huiyangBattle: true, afterBeastNext: "event_18_15" } },
+            { text: "无事发生", next: "event_18_15", weight: 40, note: "之后进入18-15分钟事件转盘。" }
+          ]
+        },
+        beast_power: {
+          title: "神兽之力选择转盘：获得哪种力量？",
+          status: "神兽之力会作为道具显示在界面中",
+          options: [
+            { text: "朱雀", next: "event_18_15", note: "角色血量归0后回满，限一次。", effects: { beastPower: "朱雀" } },
+            { text: "青龙", next: "event_18_15", note: "攻击力 +0.5。", effects: { beastPower: "青龙", attackBonus: 0.5 } },
+            { text: "白虎", next: "event_18_15", note: "抽中拉药额外恢复1点血。", effects: { beastPower: "白虎" } },
+            { text: "玄武", next: "event_18_15", note: "血量上限 +2。", effects: { beastPower: "玄武", hpBonus: 2 } }
+          ]
+        },
+        event_18_15: {
+          title: "18-15分钟事件转盘：这一阶段发生什么？",
+          status: "遭遇战和主动出击结束后进入15-12分钟事件转盘",
+          options: [
+            { text: "遭遇战", next: "battle", note: "先掉一滴血，进入战斗。战斗结束后进入15-12分钟事件转盘。", effects: { selfHpDelta: -1, afterBattleNext: "event_15_12" } },
+            { text: "无事发生", next: "event_15_12", note: "进入15-12分钟事件转盘。" },
+            { text: "主动出击", next: "battle", note: "敌方先掉一滴血，进入战斗转盘。战斗结束后进入15-12分钟事件转盘。", effects: { enemyHpDelta: -1, afterBattleNext: "event_15_12" } }
+          ]
+        },
+        event_15_12: {
+          title: "15-12分钟事件转盘：这一阶段发生什么？",
+          status: "前往阳极地脉胜利后回到本转盘并获得金乌之力",
+          options: [
+            { text: "前往阳极地脉", next: "battle", weight: 60, note: "之后进入战斗。胜利后进入12-8分钟事件转盘，并获得金乌之力。", effects: { yangjiBattle: true, afterBattleNext: "event_12_8" } },
+            { text: "无事发生", next: "event_12_8", weight: 40, note: "进入12-8分钟转盘。" }
+          ]
+        },
+        event_12_8: {
+          title: "12-8分钟事件转盘：这一阶段发生什么？",
+          status: "从本节点开始，当前和后续敌人获得增强：攻击力 +0.5，血量上限 +2",
+          options: [
+            { text: "进入回阳", next: "battle", weight: 60, note: "进入回阳战斗。胜利后选择神兽之力，然后进入决赛圈事件转盘。", effects: { lateEnemyBoost: true, huiyangBattle: true, afterBeastNext: "final_event" } },
+            { text: "无事发生", next: "final_event", weight: 20, note: "之后进入决赛圈事件转盘。", effects: { lateEnemyBoost: true } },
+            { text: "遭遇战", next: "battle", weight: 20, note: "进入战斗。战斗结束后进入决赛圈事件转盘。", effects: { lateEnemyBoost: true, afterBattleNext: "final_event" } }
+          ]
+        },
+        final_event: {
+          title: "决赛圈事件转盘：最后阶段发生什么？",
+          status: "决赛圈结果会决定是否进入最终战斗或直接比赛胜利",
+          options: [
+            { text: "小组不算组", next: "team_wheel", weight: 50, note: "进入组队转盘。" },
+            { text: "躲在紫草", next: "grass_hide", weight: 10, note: "进入是否被发现转盘。" },
+            { text: "我要打十个！", next: "battle", weight: 37, note: "连续面对两名敌人，成功击败两名敌人后比赛胜利。", effects: { finalBattlesRemaining: 2 } },
+            { text: "平局", next: "__end", weight: 3, note: "直接比赛胜利。" }
+          ]
+        },
+        team_wheel: {
+          title: "组队转盘：临时组队结果如何？",
+          status: "组队结果会决定最终战斗的状态",
+          options: [
+            { text: "确认过眼神", next: "battle", weight: 50, note: "面对一名敌人，击败后比赛胜利。", effects: { afterBattleNext: "__end" } },
+            { text: "组都组不明白", next: "battle", weight: 50, note: "进入战斗，且自身血量减半，击败敌人后比赛胜利。", effects: { selfHpMultiplier: 0.5, afterBattleNext: "__end" } }
+          ]
+        },
+        grass_hide: {
+          title: "躲在紫草转盘：是否被发现？",
+          status: "躲藏结果会决定最终战斗判定方式",
+          options: [
+            { text: "没人看到我", next: "battle", weight: 60, note: "进入战斗，但只判定双方血量，谁血量高谁获得比赛胜利。", effects: { bloodCompareBattle: true } },
+            { text: "被发现了！", next: "battle", weight: 40, note: "面对一名敌人，击败后比赛胜利。", effects: { afterBattleNext: "__end" } }
+          ]
+        }
+      }
+    };
+
+    let config = clone(defaultConfig);
+    let currentWheelId = config.start;
+    let rotation = -Math.PI / 2;
+    let spinning = false;
+    let autoRunning = false;
+    let autoPaused = false;
+    let results = {};
+    let history = [];
+    let undoStack = [];
+    let saveTimer = null;
+    let audioCtx = null;
+    let lastSpinTickAt = 0;
+    let stats = {
+      hp: 4,
+      maxHp: 4,
+      attack: 1,
+      weapon: "",
+      armor: "",
+      enemyHp: 4,
+      enemyMaxHp: 4,
+      enemyAttack: 1,
+      enemyWeapon: "",
+      enemyArmor: "",
+      battleLosses: 0,
+      enemyBattleLosses: 0,
+      battleWins: 0,
+      enemyBattleWins: 0,
+      battleVictories: 0,
+      redWeapon: false,
+      redSwordTriggered: false,
+      returnAfterInsert: "",
+      day2Power: false,
+      enemyDay2Power: false,
+      deerRevived: false,
+      enemyDeerRevived: false,
+      inBattle: false,
+      huiyangBattle: false,
+      yangjiBattle: false,
+      afterBattleNext: "",
+      afterBeastNext: "",
+      beastPower: "",
+      sunPower: false,
+      suzakuUsed: false,
+      pendingEnemyHpDelta: 0,
+      pendingPlayerDuel: "",
+      enemyBleedStacks: 0,
+      playerBleedStacks: 0,
+      finalBattlesRemaining: 0,
+      bloodCompareBattle: false,
+      lateEnemyBoost: false
+    };
+
+    const armorHp = {
+      "金甲": 5,
+      "紫甲": 4,
+      "蓝甲": 3,
+      "白甲": 2
+    };
+
+    const weaponAttack = {
+      "金刀": 3,
+      "紫刀": 2.5,
+      "蓝刀": 2,
+      "白刀": 1.5,
+      "红武器": 2.5
+    };
+
+    const armorRank = {
+      "白甲": 1,
+      "蓝甲": 2,
+      "紫甲": 3,
+      "金甲": 4
+    };
+
+    const weaponRank = {
+      "白刀": 1,
+      "蓝刀": 2,
+      "紫刀": 3,
+      "金刀": 4,
+      "红武器": 5
+    };
+
+    function clone(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function pretty(value) {
+      return JSON.stringify(value, null, 2);
+    }
+
+    function normalizeConfig(raw) {
+      if (!raw || typeof raw !== "object" || !raw.wheels || typeof raw.wheels !== "object") {
+        throw new Error("配置需要包含 wheels");
+      }
+
+      const nextConfig = {
+        start: String(raw.start || Object.keys(raw.wheels)[0] || "").trim(),
+        wheels: {}
+      };
+
+      Object.entries(raw.wheels).forEach(([id, wheelConfig]) => {
+        const wheelId = String(id).trim();
+        if (!wheelId) return;
+        const options = Array.isArray(wheelConfig.options) ? wheelConfig.options : [];
+        nextConfig.wheels[wheelId] = {
+          title: String(wheelConfig.title || wheelId).trim(),
+          status: String(wheelConfig.status || "").trim(),
+          options: options.map((option) => ({
+          text: String(option.text || "").trim(),
+          next: option.next == null ? "__end" : String(option.next).trim(),
+          note: option.note == null ? "" : String(option.note).trim(),
+          weight: option.weight == null ? 1 : Number(option.weight),
+          effects: option.effects && typeof option.effects === "object" ? option.effects : undefined,
+          nextWhen: Array.isArray(option.nextWhen) ? option.nextWhen.map((rule) => ({
+            next: rule.next == null ? "__end" : String(rule.next).trim(),
+            when: rule.when && typeof rule.when === "object" ? rule.when : {}
+          })) : undefined,
+          when: option.when && typeof option.when === "object" ? option.when : undefined
+        })).filter((option) => option.text)
+        };
+      });
+
+      if (!nextConfig.start || !nextConfig.wheels[nextConfig.start]) {
+        throw new Error("start 必须指向一个存在的转盘 ID");
+      }
+
+      Object.entries(nextConfig.wheels).forEach(([id, wheelConfig]) => {
+        if (wheelConfig.options.length < 1) {
+          throw new Error(`${id} 至少需要一个选项`);
+        }
+      });
+
+      return nextConfig;
+    }
+
+    function readConfigFromText() {
+      return normalizeConfig(JSON.parse(configText.value));
+    }
+
+    function applyConfigFromText(showMessage = true, resetFlow = true) {
+      try {
+        config = readConfigFromText();
+        if (resetFlow) restart(false);
+        if (showMessage) statusText.textContent = "配置已应用";
+        scheduleSave();
+        return true;
+      } catch (error) {
+        statusText.textContent = error.message || "配置格式有误";
+        return false;
+      }
+    }
+
+    function getWheel() {
+      return config.wheels[currentWheelId] || config.wheels[config.start];
+    }
+
+    function matchesWhen(option) {
+      if (!option.when) return true;
+      return Object.entries(option.when).every(([wheelId, expected]) => results[wheelId] === expected);
+    }
+
+    function matchesRule(rule) {
+      if (!rule || !rule.when) return false;
+      return Object.entries(rule.when).every(([wheelId, expected]) => results[wheelId] === expected);
+    }
+
+    function resolveNext(option) {
+      const rule = Array.isArray(option.nextWhen) ? option.nextWhen.find(matchesRule) : null;
+      return rule ? rule.next : (option.next || "__end");
+    }
+
+    function getActiveOptions() {
+      const wheelConfig = getWheel();
+      const active = wheelConfig.options.filter(matchesWhen);
+      if (active.length) return active;
+      const unconditional = wheelConfig.options.filter((option) => !option.when);
+      return unconditional.length ? unconditional : wheelConfig.options;
+    }
+
+    function isPlayerControlWheel(wheelId = currentWheelId) {
+      return playerControlWheels.has(wheelId);
+    }
+
+    function getWeight(option) {
+      const weight = Number(option.weight);
+      return Number.isFinite(weight) && weight > 0 ? weight : 1;
+    }
+
+    function getSegments(options) {
+      const total = options.reduce((sum, option) => sum + getWeight(option), 0);
+      let cursor = 0;
+      return options.map((option) => {
+        const size = (Math.PI * 2 * getWeight(option)) / total;
+        const segment = {
+          option,
+          start: cursor,
+          end: cursor + size,
+          center: cursor + size / 2
+        };
+        cursor += size;
+        return segment;
+      });
+    }
+
+    function chooseWeightedIndex(options) {
+      const total = options.reduce((sum, option) => sum + getWeight(option), 0);
+      let ticket = Math.random() * total;
+      for (let i = 0; i < options.length; i += 1) {
+        ticket -= getWeight(options[i]);
+        if (ticket <= 0) return i;
+      }
+      return options.length - 1;
+    }
+
+    function optionLabel(option) {
+      return option.text;
+    }
+
+    function applyEffects(option) {
+      if (!option.effects) return "";
+      const armor = option.effects.armor;
+      const weapon = option.effects.weapon;
+      const enemyArmor = option.effects.enemyArmor;
+      const enemyWeapon = option.effects.enemyWeapon;
+      const parts = [];
+      if (option.effects.hpBonus) {
+        const amount = Number(option.effects.hpBonus) || 0;
+        stats.maxHp += amount;
+        stats.hp += amount;
+        parts.push(`血量 +${option.effects.hpBonus}`);
+      }
+      if (option.effects.enemyHpBonus) {
+        const amount = Number(option.effects.enemyHpBonus) || 0;
+        stats.enemyMaxHp += amount;
+        stats.enemyHp += amount;
+        parts.push(`敌方血量上限 +${formatNumber(amount)}`);
+      }
+      if (option.effects.attackBonus) {
+        const amount = Number(option.effects.attackBonus) || 0;
+        stats.attack += amount;
+        parts.push(`攻击力 +${formatNumber(amount)}`);
+      }
+      if (option.effects.huiyangBattle) {
+        stats.huiyangBattle = true;
+        parts.push("回阳战斗标记：胜利后进入神兽之力选择转盘");
+      }
+      if (option.effects.yangjiBattle) {
+        stats.yangjiBattle = true;
+        parts.push("阳极地脉战斗标记：胜利后获得金乌之力");
+      }
+      if (option.effects.afterBattleNext) {
+        stats.afterBattleNext = option.effects.afterBattleNext;
+      }
+      if (option.effects.afterBeastNext) {
+        stats.afterBeastNext = option.effects.afterBeastNext;
+      }
+      if (option.effects.lateEnemyBoost) {
+        stats.lateEnemyBoost = true;
+        parts.push("后续敌人增强：攻击力 +0.5，血量上限 +2");
+      }
+      if (option.effects.finalBattlesRemaining) {
+        stats.finalBattlesRemaining = Number(option.effects.finalBattlesRemaining) || 0;
+        stats.afterBattleNext = "__end";
+        parts.push(`最终连战：还需击败 ${stats.finalBattlesRemaining} 名敌人`);
+      }
+      if (option.effects.bloodCompareBattle) {
+        stats.bloodCompareBattle = true;
+        parts.push("特殊判定：敌方物资抽完后只比较双方血量");
+      }
+      if (option.effects.selfHpMultiplier) {
+        const multiplier = Number(option.effects.selfHpMultiplier);
+        if (Number.isFinite(multiplier) && multiplier >= 0) {
+          const before = stats.hp;
+          stats.hp = Math.max(0, Math.ceil(stats.hp * multiplier));
+          if (stats.hp < before) playCharacterMotion("hurt", "player");
+          parts.push(`自身血量变为 ${formatNumber(stats.hp)}/${formatNumber(stats.maxHp)}`);
+        }
+      }
+      if (option.effects.beastPower) {
+        stats.beastPower = option.effects.beastPower;
+        if (stats.beastPower === "朱雀") stats.suzakuUsed = false;
+        parts.push(`获得神兽之力：${stats.beastPower}`);
+      }
+      if (option.effects.selfHpDelta) {
+        const delta = Number(option.effects.selfHpDelta) || 0;
+        stats.hp = Math.max(0, stats.hp + delta);
+        if (delta < 0) playCharacterMotion("hurt");
+        parts.push(`自身血量 ${option.effects.selfHpDelta}`);
+      }
+      if (option.effects.enemyHpDelta) {
+        const amount = Number(option.effects.enemyHpDelta) || 0;
+        if (!stats.inBattle) {
+          stats.pendingEnemyHpDelta += amount;
+          stats.enemyHp = Math.max(0, 4 + (stats.lateEnemyBoost ? 2 : 0) + stats.pendingEnemyHpDelta);
+        } else if (amount < 0) {
+          const damage = dealEnemyDamage(-amount);
+          parts.push(`敌方血量 -${formatNumber(damage.amount)}${damage.healNote ? "，" + damage.healNote : ""}`);
+          renderStats();
+          return parts.join("，");
+        } else {
+          stats.enemyHp = Math.max(0, stats.enemyHp + amount);
+        }
+        parts.push(`敌方血量 ${option.effects.enemyHpDelta}`);
+      }
+      if (armor) {
+        const amount = armorHp[armor] || 0;
+        stats.maxHp += amount;
+        stats.hp += amount;
+        stats.armor = armor;
+        parts.push(`${armor}：血量 +${armorHp[armor] || 0}`);
+      }
+      if (weapon) {
+        stats.attack += weaponAttack[weapon] || 0;
+        stats.weapon = weapon;
+        if (option.effects.redWeapon) stats.redWeapon = true;
+        parts.push(`${weapon}：攻击力 +${weaponAttack[weapon] || 0}`);
+      }
+      if (enemyArmor) {
+        const amount = armorHp[enemyArmor] || 0;
+        stats.enemyMaxHp += amount;
+        stats.enemyHp += amount;
+        stats.enemyArmor = enemyArmor;
+        parts.push(`敌方${enemyArmor}：敌方血量 +${amount}`);
+      }
+      if (enemyWeapon) {
+        const amount = weaponAttack[enemyWeapon] || 0;
+        stats.enemyAttack += amount;
+        stats.enemyWeapon = enemyWeapon;
+        parts.push(`敌方${enemyWeapon}：敌方攻击力 +${amount}`);
+      }
+      if (option.effects.heal) {
+        const amount = (Number(option.effects.heal) || 0) + (stats.beastPower === "白虎" ? 1 : 0);
+        const before = stats.hp;
+        stats.hp = Math.min(stats.maxHp, stats.hp + amount);
+        parts.push(`恢复 ${formatNumber(stats.hp - before)} 点血量`);
+      }
+      if (option.effects.healFull) {
+        const before = stats.hp;
+        stats.hp = stats.maxHp;
+        parts.push(`恢复 ${formatNumber(stats.hp - before)} 点血量`);
+      }
+      if (option.effects.enemyHealFull) {
+        const before = stats.enemyHp;
+        stats.enemyHp = stats.enemyMaxHp;
+        parts.push(`敌方恢复 ${formatNumber(stats.enemyHp - before)} 点血量`);
+      }
+      if (option.effects.damageEnemyByAttack) {
+        const damage = dealEnemyDamage(stats.attack);
+        parts.push(`敌方血量 -${formatNumber(damage.amount)}${damage.healNote ? "，" + damage.healNote : ""}`);
+      }
+      if (option.effects.damagePlayerByEnemyAttack) {
+        const damage = dealPlayerDamage(stats.enemyAttack);
+        parts.push(`我方血量 -${formatNumber(damage)}`);
+      }
+      renderStats();
+      return parts.join("，");
+    }
+
+    function withForcedBattleRoleEffects(option, wheelId) {
+      if (wheelId !== "battle") return option;
+      const enemyRoleHpBonus = {
+        "胡桃": 5,
+        "殷紫萍": 3
+      };
+      const hpBonus = enemyRoleHpBonus[option.text];
+      if (!hpBonus) return option;
+      return {
+        ...option,
+        note: option.note || `敌方初始血量 +${hpBonus}。${option.text === "胡桃" ? "无受击。" : "有受击。"}`,
+        effects: {
+          ...(option.effects || {}),
+          enemyHpBonus: hpBonus
+        }
+      };
+    }
+
+    function applySelectionSpecialEffects(option, wheelId) {
+      if (wheelId === "talent" && option.text === "双排修罗") {
+        if (isFemaleRole(results.role)) {
+          stats.attack += 1;
+          return "双排修罗判定成功，女角色攻击力 +1";
+        }
+        return "双排修罗判定未触发，当前角色不是女角色";
+      }
+      if (wheelId === "enemy_talent" && option.text === "双排修罗") {
+        if (isFemaleRole(results.battle)) {
+          stats.enemyAttack += 1;
+          return "敌方双排修罗判定成功，敌方女角色攻击力 +1";
+        }
+        return "敌方双排修罗判定未触发，敌方角色不是女角色";
+      }
+      return "";
+    }
+
+    function applyContextualEffects(option, wheelId) {
+      const parts = [];
+      let next = resolveNext(option);
+      if (wheelId === "beast_power" && stats.afterBeastNext) {
+        next = stats.afterBeastNext;
+        stats.afterBeastNext = "";
+      }
+      if (wheelId === "red_sword_special") {
+        next = stats.returnAfterInsert || next || "event_20_18";
+        stats.returnAfterInsert = "";
+      }
+      if (wheelId === "battle_timing" && option.text === "拉扯") {
+        if (results.talent === "疯尤金的牛蹄") {
+          const before = stats.hp;
+          stats.hp = Math.min(stats.maxHp, stats.hp + 1);
+          parts.push(`疯尤金的牛蹄触发，恢复 ${formatNumber(stats.hp - before)} 点血量`);
+        }
+      }
+      if (wheelId === "battle_pull") {
+        const before = stats.enemyHp;
+        stats.enemyHp = Math.min(stats.enemyMaxHp, stats.enemyHp + 0.5);
+        parts.push(`敌方趁拉扯恢复 ${formatNumber(stats.enemyHp - before)} 点血量`);
+      }
+      renderStats();
+      return {
+        note: parts.join("，"),
+        next: normalizeBattleNext(next)
+      };
+    }
+
+    function recordSelection(wheelId, wheelConfig, selected, mergedNote, next, touchedEnemy = false) {
+      results[wheelId] = selected.text;
+      history.push({
+        id: wheelId,
+        title: wheelConfig.title,
+        value: selected.text,
+        note: mergedNote,
+        next,
+        enemyTouched: touchedEnemy
+      });
+      answer.textContent = selected.text;
+      answer.classList.remove("pop");
+      requestAnimationFrame(() => answer.classList.add("pop"));
+      selectionNote.textContent = selected.note || "";
+      announceSelected(selected.text);
+      statusText.textContent = mergedNote || selected.note || "";
+      renderStats();
+      renderCharacters();
+      renderPath();
+      renderManualOptions();
+    }
+
+    function applyNormalSelection(selected, wheelId = currentWheelId, wheelConfig = getWheel()) {
+      selected = withForcedBattleRoleEffects(selected, wheelId);
+      if (wheelId === "battle") resetEnemyForBattle();
+      const specialNote = applySelectionSpecialEffects(selected, wheelId);
+      const effectNote = applyEffects(selected);
+      const contextEffect = applyContextualEffects(selected, wheelId);
+      let mergedNote = [selected.note || "", specialNote, effectNote, contextEffect.note].filter(Boolean).join(" ");
+      let next = contextEffect.next;
+      if (wheelId === "battle_escape" && selected.text === "逃跑成功") {
+        if (isFinalBattleContext()) {
+          endBattle(false);
+          next = "__end";
+          mergedNote = [mergedNote, "决赛圈战斗中逃跑，比赛失败。"].filter(Boolean).join(" ");
+        } else {
+          endBattle();
+        }
+      }
+      if (wheelId === "enemy_loot" && stats.bloodCompareBattle) {
+        const result = resolveBloodCompareBattle();
+        next = result.next;
+        mergedNote = [mergedNote, result.note].filter(Boolean).join(" ");
+      } else if (stats.hp <= 0) {
+        const reviveNote = stats.inBattle ? tryPlayerBattleDefeatSave() : trySuzakuRevive();
+        if (reviveNote) {
+          mergedNote = [mergedNote, reviveNote].filter(Boolean).join(" ");
+          if (stats.inBattle && stats.enemyHp <= 0) {
+            const enemySaveNote = tryEnemyBattleDefeatSave();
+            if (enemySaveNote) {
+              mergedNote = [mergedNote, enemySaveNote].filter(Boolean).join(" ");
+            } else {
+              const victory = resolveBattleVictory();
+              next = victory.next;
+              mergedNote = [mergedNote, victory.note].filter(Boolean).join(" ");
+            }
+          }
+        } else {
+          next = "__end";
+          endBattle(false);
+          mergedNote = [mergedNote, "我方血量归零，比赛失败。"].filter(Boolean).join(" ");
+        }
+      } else if (stats.inBattle && stats.enemyHp <= 0) {
+        const enemySaveNote = tryEnemyBattleDefeatSave();
+        if (enemySaveNote) {
+          mergedNote = [mergedNote, enemySaveNote].filter(Boolean).join(" ");
+        } else {
+          const victory = resolveBattleVictory();
+          next = victory.next;
+          mergedNote = [mergedNote, victory.note].filter(Boolean).join(" ");
+        }
+      }
+      const touchedEnemy = Boolean(selected.effects && (selected.effects.enemyHpDelta || selected.effects.enemyHpBonus || selected.effects.enemyWeapon || selected.effects.enemyArmor));
+      recordSelection(wheelId, wheelConfig, selected, mergedNote, next, touchedEnemy);
+      return { ...selected, next, note: mergedNote };
+    }
+
+    function renderStats() {
+      hpValue.textContent = `${formatNumber(stats.hp)}/${formatNumber(stats.maxHp)}`;
+      attackValue.textContent = formatNumber(stats.attack);
+      beastValue.textContent = stats.beastPower || "无";
+      beastStat.hidden = !stats.beastPower;
+      sunValue.textContent = stats.sunPower ? "已获得" : "未获得";
+      sunStat.hidden = !stats.sunPower;
+      enemyHpValue.textContent = `${formatNumber(stats.enemyHp)}/${formatNumber(stats.enemyMaxHp)}`;
+      enemyAttackValue.textContent = formatNumber(stats.enemyAttack);
+      enemyStat.hidden = !shouldShowEnemyStat();
+      enemyAttackStat.hidden = !shouldShowEnemyStat();
+    }
+
+    function shouldShowEnemyStat() {
+      return ["battle", "enemy_talent", "enemy_loot", "battle_duel", "enemy_battle_duel", "battle_timing", "battle_pull", "wei_qing_special", "tianhai_special", "enemy_wei_qing_special", "enemy_tianhai_special"].includes(currentWheelId) || history.some((item) => item.enemyTouched);
+    }
+
+    function renderCharacterCard(card, image, nameEl, role, label) {
+      const asset = characterAssets[role];
+      if (!asset) {
+        card.hidden = true;
+        return false;
+      }
+      if (image.getAttribute("src") !== asset) {
+        image.src = asset;
+      }
+      image.onerror = () => {
+        const fallback = asset.replace(/^assets\//, "");
+        if (image.getAttribute("src") !== fallback) image.src = fallback;
+      };
+      image.alt = `${label}${role}角色形象`;
+      nameEl.textContent = label ? `${label}：${role}` : role;
+      card.hidden = false;
+      return true;
+    }
+
+    function shouldShowEnemyCharacter() {
+      return Boolean(results.battle) && ["battle", "enemy_talent", "enemy_loot", "battle_duel", "enemy_battle_duel", "battle_timing", "battle_pull", "battle_escape", "wei_qing_special", "tianhai_special", "enemy_wei_qing_special", "enemy_tianhai_special"].includes(currentWheelId);
+    }
+
+    function renderCharacters() {
+      const hasPlayer = renderCharacterCard(playerCharacterCard, playerCharacterImage, playerCharacterName, results.role, "我方");
+      const hasEnemy = shouldShowEnemyCharacter()
+        ? renderCharacterCard(enemyCharacterCard, enemyCharacterImage, enemyCharacterName, results.battle, "敌方")
+        : false;
+      if (!hasEnemy) enemyCharacterCard.hidden = true;
+      battleIndicator.hidden = !stats.inBattle;
+      characterStage.hidden = !(hasPlayer || hasEnemy || stats.inBattle);
+    }
+
+    function playCharacterMotion(type, target = "player") {
+      const card = target === "enemy" ? enemyCharacterCard : playerCharacterCard;
+      if (characterStage.hidden || card.hidden) return;
+      const className = type === "attack" ? "is-attacking" : "is-hurt";
+      card.classList.remove("is-attacking", "is-hurt");
+      void card.offsetWidth;
+      card.classList.add(className);
+      window.setTimeout(() => card.classList.remove(className), 560);
+    }
+
+    function ensureAudio() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return null;
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(frequency, duration = 0.08, gain = 0.045, type = "sine") {
+      const ctxAudio = ensureAudio();
+      if (!ctxAudio) return;
+      const oscillator = ctxAudio.createOscillator();
+      const volume = ctxAudio.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, ctxAudio.currentTime);
+      volume.gain.setValueAtTime(0.0001, ctxAudio.currentTime);
+      volume.gain.exponentialRampToValueAtTime(gain, ctxAudio.currentTime + 0.01);
+      volume.gain.exponentialRampToValueAtTime(0.0001, ctxAudio.currentTime + duration);
+      oscillator.connect(volume);
+      volume.connect(ctxAudio.destination);
+      oscillator.start();
+      oscillator.stop(ctxAudio.currentTime + duration + 0.02);
+    }
+
+    function playSpinTick(now, progress) {
+      const interval = 44 + progress * 95;
+      if (now - lastSpinTickAt < interval) return;
+      lastSpinTickAt = now;
+      playTone(540 + Math.random() * 90, 0.035, 0.018, "square");
+    }
+
+    function playSelectedSound() {
+      playTone(760, 0.08, 0.045, "triangle");
+      window.setTimeout(() => playTone(1040, 0.12, 0.04, "triangle"), 72);
+    }
+
+    function playVictorySound() {
+      [660, 880, 1180].forEach((frequency, index) => {
+        window.setTimeout(() => playTone(frequency, 0.14, 0.05, "triangle"), index * 95);
+      });
+    }
+
+    function announceSelected(text) {
+      playSelectedSound();
+      if (!("speechSynthesis" in window)) return;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "zh-CN";
+      utterance.rate = 1;
+      utterance.pitch = 1.05;
+      utterance.volume = 0.95;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function formatNumber(value) {
+      return Number.isInteger(value) ? String(value) : String(value.toFixed(1));
+    }
+
+    function renderScene() {
+      const wheelConfig = getWheel();
+      const options = getActiveOptions();
+      question.textContent = wheelConfig.title;
+      answer.textContent = "???";
+      selectionNote.textContent = "";
+      statusText.textContent = wheelConfig.status || `当前转盘：${currentWheelId}，可抽 ${options.length} 个选项`;
+      if (isPlayerControlWheel()) {
+        statusText.textContent = `${statusText.textContent}。可直接点击转盘扇区手操选择。`;
+      }
+      resultSheet.classList.remove("show");
+      renderStats();
+      renderCharacters();
+      drawWheel();
+      renderPath();
+      renderManualOptions();
+    }
+
+    function renderManualOptions() {
+      const options = getActiveOptions();
+      manualSelect.innerHTML = options.map((option, index) => (
+        `<option value="${index}">${escapeHtml(option.text)}</option>`
+      )).join("");
+      manualBtn.disabled = spinning || autoRunning || !options.length;
+    }
+
+    function drawWheel() {
+      const options = getActiveOptions();
+      if (!options.length) {
+        ctx.clearRect(0, 0, wheel.width, wheel.height);
+        statusText.textContent = "当前转盘没有可抽选项，请检查配置。";
+        return;
+      }
+      const segments = getSegments(options);
+      const size = wheel.width;
+      const center = size / 2;
+      const radius = center - 18;
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.translate(center, center);
+      ctx.rotate(rotation);
+
+      for (let i = 0; i < segments.length; i += 1) {
+        const segment = segments[i];
+        const [base, light] = palette[i % palette.length];
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, segment.start, segment.end);
+        ctx.closePath();
+        ctx.fillStyle = i % 2 === 0 ? base : light;
+        ctx.fill();
+
+        ctx.save();
+        ctx.rotate(segment.center);
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fff";
+        ctx.font = `700 ${segments.length > 6 ? 28 : 36}px Microsoft YaHei, sans-serif`;
+        wrapWheelText(optionLabel(segment.option), radius - 46, 0, Math.min(182, radius * 0.48));
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = "#f4f6f8";
+      ctx.lineWidth = 12;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function wrapWheelText(text, x, y, maxWidth) {
+      const chars = [...text];
+      const lines = [];
+      let line = "";
+      chars.forEach((char) => {
+        const next = line + char;
+        if (ctx.measureText(next).width > maxWidth && line) {
+          lines.push(line);
+          line = char;
+        } else {
+          line = next;
+        }
+      });
+      if (line) lines.push(line);
+      const visibleLines = lines.slice(0, 2);
+      visibleLines.forEach((lineText, index) => {
+        const offset = (index - (visibleLines.length - 1) / 2) * 38;
+        ctx.fillText(lineText, x, y + offset);
+      });
+    }
+
+    function normalizeAngle(angle) {
+      const full = Math.PI * 2;
+      return ((angle % full) + full) % full;
+    }
+
+    function easeOutQuint(t) {
+      return 1 - Math.pow(1 - t, 5);
+    }
+
+    function spinCurrent() {
+      if (spinning) return Promise.resolve(null);
+      if (!applyConfigFromText(false, false)) return Promise.resolve(null);
+      pushUndoPoint();
+      if (currentWheelId === "battle_duel") return spinPlayerBattleDuel();
+      if (currentWheelId === "enemy_battle_duel") return spinEnemyBattleDuel();
+      const options = getActiveOptions();
+      if (!options.length) {
+        statusText.textContent = "当前转盘没有可抽选项，请检查配置。";
+        return Promise.resolve(null);
+      }
+      const wheelId = currentWheelId;
+      const wheelConfig = getWheel();
+      spinning = true;
+      setBusy(true);
+      answer.textContent = "???";
+      selectionNote.textContent = "";
+      statusText.textContent = "抽取中...";
+
+      const index = chooseWeightedIndex(options);
+      const segments = getSegments(options);
+      const targetCenter = segments[index].center;
+      const pointerAngle = -Math.PI / 2;
+      const extraTurns = 5 + Math.floor(Math.random() * 3);
+      const startRotation = rotation;
+      const targetRotation = pointerAngle - targetCenter + extraTurns * Math.PI * 2;
+      const duration = autoRunning ? 2600 : 3500;
+      const startTime = performance.now();
+      lastSpinTickAt = 0;
+
+      return new Promise((resolve) => {
+        function frame(now) {
+          const progress = Math.min((now - startTime) / duration, 1);
+          rotation = startRotation + (targetRotation - startRotation) * easeOutQuint(progress);
+          drawWheel();
+          playSpinTick(now, progress);
+
+          if (progress < 1) {
+            requestAnimationFrame(frame);
+            return;
+          }
+
+          rotation = normalizeAngle(rotation);
+          const selected = options[index];
+          const resolved = applyNormalSelection(selected, wheelId, wheelConfig);
+          spinning = false;
+          if (!autoRunning) setBusy(false);
+          resolve(resolved);
+        }
+
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function getWheelOptionIndexFromPointer(event) {
+      if (!isPlayerControlWheel() || spinning || autoRunning) return -1;
+      const options = getActiveOptions();
+      if (!options.length) return -1;
+      const rect = wheel.getBoundingClientRect();
+      const scaleX = wheel.width / rect.width;
+      const scaleY = wheel.height / rect.height;
+      const x = (event.clientX - rect.left) * scaleX;
+      const y = (event.clientY - rect.top) * scaleY;
+      const center = wheel.width / 2;
+      const dx = x - center;
+      const dy = y - center;
+      const distance = Math.hypot(dx, dy);
+      const radius = center - 18;
+      if (distance < radius * 0.18 || distance > radius) return -1;
+      const wheelAngle = normalizeAngle(Math.atan2(dy, dx) - rotation);
+      const segments = getSegments(options);
+      return segments.findIndex((segment) => wheelAngle >= segment.start && wheelAngle < segment.end);
+    }
+
+    async function chooseCurrentOptionByClick(index) {
+      if (spinning || autoRunning) return;
+      if (!isPlayerControlWheel()) {
+        statusText.textContent = "当前转盘不能手操，需要随机抽取。";
+        return;
+      }
+      if (!applyConfigFromText(false, false)) return;
+      const options = getActiveOptions();
+      const selected = options[index];
+      if (!selected) return;
+      pushUndoPoint();
+      let resolved;
+      if (currentWheelId === "battle_duel") {
+        resolved = manualPlayerBattleDuel(selected);
+      } else {
+        resolved = applyNormalSelection(selected, currentWheelId, getWheel());
+      }
+      const nextId = resolved.next || resolveNext(resolved);
+      await wait(getPostSelectionDelay(nextId));
+      moveNext(nextId);
+      if (currentWheelId === "__end") showSummary("流程已完成");
+    }
+
+    function judgeDuel(player, enemy) {
+      if (player === enemy) return "draw";
+      if (
+        (player === "蓄力" && enemy === "白刀") ||
+        (player === "白刀" && enemy === "振刀") ||
+        (player === "振刀" && enemy === "蓄力")
+      ) {
+        return "win";
+      }
+      return "lose";
+    }
+
+    function applyTalentDuelOverride(result) {
+      if (result !== "draw") return result;
+      if (results.talent === "打吗？打吗？" && results.enemy_talent === "打吗？打吗？") return "both_win";
+      if (results.talent === "搞笑赛冠军冬日川" && results.enemy_talent === "搞笑赛冠军冬日川") return "both_lose";
+      if (results.talent === "打吗？打吗？") return "win";
+      if (results.talent === "搞笑赛冠军冬日川") return "lose";
+      if (results.enemy_talent === "打吗？打吗？") return "lose";
+      if (results.enemy_talent === "搞笑赛冠军冬日川") return "win";
+      return result;
+    }
+
+    function hasNoHitDamageCombo() {
+      const role = results.role;
+      const talent = results.talent;
+      return ["武田", "火男"].includes(role) && ["连招怪", "牢底的连招"].includes(talent);
+    }
+
+    function isNoHitEnemy() {
+      return ["胡桃", "武田"].includes(results.battle);
+    }
+
+    function roleAbilitiesDisabled() {
+      return results.role === "宁红叶" || results.battle === "宁红叶";
+    }
+
+    function isFemaleRole(role) {
+      return ["胡桃", "魏轻", "殷紫萍", "顾清寒", "宁红叶"].includes(role);
+    }
+
+    function hasBladeRoomMadness() {
+      return results.talent === "刀房魔怔哥" || results.enemy_talent === "刀房魔怔哥";
+    }
+
+    function normalizeBattleNext(next) {
+      return hasBladeRoomMadness() && next === "battle_timing" ? "battle_duel" : next;
+    }
+
+    function tryPlayerBattleDefeatSave() {
+      const suzakuNote = trySuzakuRevive();
+      const enemyCrownNote = results.enemy_talent === "并非运冠" ? "敌方并非运冠触发，敌方攻击力 +0.5。" : "";
+      if (enemyCrownNote) stats.enemyAttack += 0.5;
+      if (suzakuNote) return [suzakuNote, enemyCrownNote].filter(Boolean).join(" ");
+      if (results.talent === "鹿之恶魔" && !stats.deerRevived) {
+        stats.hp = Math.max(1, Math.ceil(stats.maxHp / 2));
+        stats.day2Power = true;
+        stats.deerRevived = true;
+        return [`鹿之恶魔触发，战斗不会结束，血量恢复至 ${formatNumber(stats.hp)}/${formatNumber(stats.maxHp)}，获得day2之力。`, enemyCrownNote].filter(Boolean).join(" ");
+      }
+      if (enemyCrownNote) stats.enemyAttack -= 0.5;
+      return "";
+    }
+
+    function tryEnemyBattleDefeatSave() {
+      const playerCrownNote = results.talent === "并非运冠" ? "并非运冠触发，攻击力 +0.5。" : "";
+      if (results.enemy_talent === "鹿之恶魔" && !stats.enemyDeerRevived) {
+        if (playerCrownNote) stats.attack += 0.5;
+        stats.enemyHp = Math.max(1, Math.ceil(stats.enemyMaxHp / 2));
+        stats.enemyDay2Power = true;
+        stats.enemyDeerRevived = true;
+        return [playerCrownNote, `敌方鹿之恶魔触发，战斗不会结束，敌方血量恢复至 ${formatNumber(stats.enemyHp)}/${formatNumber(stats.enemyMaxHp)}，获得day2之力。`].filter(Boolean).join(" ");
+      }
+      return "";
+    }
+
+    function maybeInsertRedSwordEvent(next, note) {
+      if (next !== "__end" && results.drop === "极地城" && stats.battleVictories >= 2 && !stats.redSwordTriggered) {
+        stats.redSwordTriggered = true;
+        stats.returnAfterInsert = next || "event_20_18";
+        return {
+          next: "red_sword_special",
+          note: `${note}极地城战斗胜利达到两场，插入红长剑专属转盘。`
+        };
+      }
+      return { next, note };
+    }
+
+    function equipWeapon(name) {
+      const previous = stats.weapon;
+      const diff = (weaponAttack[name] || 0) - (weaponAttack[previous] || 0);
+      stats.weapon = name;
+      stats.attack += diff;
+      if (name === "红武器") stats.redWeapon = true;
+      return diff;
+    }
+
+    function equipArmor(name) {
+      const previous = stats.armor;
+      const diff = (armorHp[name] || 0) - (armorHp[previous] || 0);
+      stats.armor = name;
+      stats.maxHp += diff;
+      stats.hp = Math.max(0, stats.hp + diff);
+      return diff;
+    }
+
+    function collectBetterEnemyGear() {
+      const parts = [];
+      if ((weaponRank[stats.enemyWeapon] || 0) > (weaponRank[stats.weapon] || 0)) {
+        const diff = equipWeapon(stats.enemyWeapon);
+        parts.push(`缴获敌方${stats.enemyWeapon}，攻击力 ${diff >= 0 ? "+" : ""}${formatNumber(diff)}`);
+      }
+      if ((armorRank[stats.enemyArmor] || 0) > (armorRank[stats.armor] || 0)) {
+        const diff = equipArmor(stats.enemyArmor);
+        parts.push(`缴获敌方${stats.enemyArmor}，血量上限 ${diff >= 0 ? "+" : ""}${formatNumber(diff)}`);
+      }
+      return parts.join("，");
+    }
+
+    function dealEnemyDamage(amount) {
+      const actual = Math.min(stats.enemyHp, Math.max(0, amount));
+      stats.enemyHp = Math.max(0, stats.enemyHp - actual);
+      if (actual > 0) {
+        playCharacterMotion("attack", "player");
+        playCharacterMotion("hurt", "enemy");
+      }
+      let healNote = "";
+      const healRate = (stats.sunPower ? 0.3 : 0) + (stats.day2Power ? 0.3 : 0);
+      if (healRate > 0 && actual > 0) {
+        const before = stats.hp;
+        stats.hp = Math.min(stats.maxHp, stats.hp + actual * healRate);
+        const labels = [stats.sunPower ? "金乌之力" : "", stats.day2Power ? "day2之力" : ""].filter(Boolean).join("+");
+        healNote = `${labels}恢复 ${formatNumber(stats.hp - before)} 点血量`;
+      }
+      return { amount: actual, healNote };
+    }
+
+    function dealPlayerDamage(amount) {
+      const actual = Math.min(stats.hp, Math.max(0, amount));
+      stats.hp = Math.max(0, stats.hp - actual);
+      if (actual > 0) {
+        playCharacterMotion("attack", "enemy");
+        playCharacterMotion("hurt", "player");
+        if (stats.enemyDay2Power) {
+          stats.enemyHp = Math.min(stats.enemyMaxHp, stats.enemyHp + actual * 0.3);
+        }
+      }
+      return actual;
+    }
+
+    function resetEnemyForBattle() {
+      stats.inBattle = true;
+      const boostHp = stats.lateEnemyBoost ? 2 : 0;
+      const boostAttack = stats.lateEnemyBoost ? 0.5 : 0;
+      stats.enemyMaxHp = 4 + boostHp;
+      stats.enemyHp = Math.max(0, stats.enemyMaxHp + stats.pendingEnemyHpDelta);
+      stats.enemyAttack = 1 + boostAttack;
+      stats.enemyWeapon = "";
+      stats.enemyArmor = "";
+      stats.enemyBleedStacks = 0;
+      stats.playerBleedStacks = 0;
+      stats.pendingEnemyHpDelta = 0;
+      renderStats();
+      renderCharacters();
+    }
+
+    function endBattle(heal = true) {
+      stats.inBattle = false;
+      stats.pendingEnemyHpDelta = 0;
+      if (heal) stats.hp = stats.maxHp;
+      renderStats();
+      renderCharacters();
+    }
+
+    function isFinalBattleContext() {
+      return stats.finalBattlesRemaining > 0 || stats.afterBattleNext === "__end" || stats.bloodCompareBattle;
+    }
+
+    function trySuzakuRevive() {
+      if (stats.hp <= 0 && stats.beastPower === "朱雀" && !stats.suzakuUsed) {
+        stats.hp = stats.maxHp;
+        stats.suzakuUsed = true;
+        return "朱雀效果触发，血量回满，本次效果已消耗。";
+      }
+      return "";
+    }
+
+    function resolveBattleVictory() {
+      const parts = [];
+      const lootNote = collectBetterEnemyGear();
+      if (lootNote) parts.push(lootNote);
+      stats.battleVictories += 1;
+      if (results.talent === "并非运冠") {
+        stats.attack += 0.5;
+        parts.push("并非运冠触发，攻击力 +0.5");
+      }
+      endBattle();
+      if (stats.finalBattlesRemaining > 0) {
+        stats.finalBattlesRemaining -= 1;
+        if (stats.finalBattlesRemaining > 0) {
+          return {
+            next: "battle",
+            note: `${parts.join("，")}${parts.length ? "。" : ""}最终连战胜利，还需击败 ${stats.finalBattlesRemaining} 名敌人。`
+          };
+        }
+        stats.afterBattleNext = "";
+        return {
+          next: "__end",
+          note: `${parts.join("，")}${parts.length ? "。" : ""}连续击败两名敌人，比赛胜利。`
+        };
+      }
+      if (stats.huiyangBattle) {
+        stats.huiyangBattle = false;
+        return maybeInsertRedSwordEvent("beast_power", `${parts.join("，")}${parts.length ? "。" : ""}回阳战斗胜利，进入神兽之力选择转盘。`);
+      }
+      if (stats.yangjiBattle) {
+        stats.yangjiBattle = false;
+        stats.sunPower = true;
+        const next = stats.afterBattleNext || "event_15_12";
+        stats.afterBattleNext = "";
+        return maybeInsertRedSwordEvent(next, `${parts.join("，")}${parts.length ? "。" : ""}阳极地脉战斗胜利，获得金乌之力，进入下一阶段事件转盘。`);
+      }
+      if (stats.afterBattleNext === "__end") {
+        stats.afterBattleNext = "";
+        return {
+          next: "__end",
+          note: `${parts.join("，")}${parts.length ? "。" : ""}最终战斗胜利，比赛胜利。`
+        };
+      }
+      const next = stats.afterBattleNext || "event_20_18";
+      stats.afterBattleNext = "";
+      return maybeInsertRedSwordEvent(next, `${parts.join("，")}${parts.length ? "。" : ""}${next === "__end" ? "战斗胜利，比赛胜利。" : "战斗胜利，进入下一个时间段事件转盘。"}`);
+    }
+
+    function resolveBloodCompareBattle() {
+      stats.bloodCompareBattle = false;
+      const playerHp = stats.hp;
+      const enemyHp = stats.enemyHp;
+      endBattle(false);
+      if (playerHp >= enemyHp) {
+        return {
+          next: "__end",
+          note: `紫草判定：我方血量 ${formatNumber(playerHp)}，敌方血量 ${formatNumber(enemyHp)}，比赛胜利。`
+        };
+      }
+      return {
+        next: "__end",
+        note: `紫草判定：我方血量 ${formatNumber(playerHp)}，敌方血量 ${formatNumber(enemyHp)}，比赛失败。`
+      };
+    }
+
+    function spinPlayerBattleDuel() {
+      const options = getActiveOptions();
+      if (!options.length) {
+        statusText.textContent = "战斗博弈转盘没有可抽选项，请检查配置。";
+        return Promise.resolve(null);
+      }
+      const wheelId = currentWheelId;
+      const wheelConfig = getWheel();
+      spinning = true;
+      setBusy(true);
+      answer.textContent = "???";
+      selectionNote.textContent = "";
+      statusText.textContent = "我方战斗博弈中...";
+
+      const playerIndex = chooseWeightedIndex(options);
+      const segments = getSegments(options);
+      const targetCenter = segments[playerIndex].center;
+      const pointerAngle = -Math.PI / 2;
+      const extraTurns = 5 + Math.floor(Math.random() * 3);
+      const startRotation = rotation;
+      const targetRotation = pointerAngle - targetCenter + extraTurns * Math.PI * 2;
+      const duration = autoRunning ? 2400 : 3300;
+      const startTime = performance.now();
+      lastSpinTickAt = 0;
+
+      return new Promise((resolve) => {
+        function frame(now) {
+          const progress = Math.min((now - startTime) / duration, 1);
+          rotation = startRotation + (targetRotation - startRotation) * easeOutQuint(progress);
+          drawWheel();
+          playSpinTick(now, progress);
+
+          if (progress < 1) {
+            requestAnimationFrame(frame);
+            return;
+          }
+
+          rotation = normalizeAngle(rotation);
+          const player = options[playerIndex].text;
+          stats.pendingPlayerDuel = player;
+          let note = `我方出招：${player}。`;
+          if (stats.playerBleedStacks > 0) {
+            const bleedDamage = dealPlayerDamage(stats.playerBleedStacks * 1.5);
+            note += `我方受到 ${formatNumber(bleedDamage)} 点流血伤害。`;
+          }
+          if (results.talent === "挨揍的桃" && player === "振刀") {
+            note += "挨揍的桃效果触发，抽到振刀，本轮重抽。";
+            stats.pendingPlayerDuel = "";
+          }
+          let next = stats.pendingPlayerDuel ? "enemy_battle_duel" : "battle_duel";
+          if (stats.hp <= 0) {
+            const reviveNote = tryPlayerBattleDefeatSave();
+            if (reviveNote) {
+              note += ` ${reviveNote}`;
+            } else {
+              next = "__end";
+              stats.pendingPlayerDuel = "";
+              note += " 我方血量归零，比赛失败。";
+              endBattle(false);
+            }
+          }
+          results[wheelId] = player;
+          renderStats();
+          history.push({
+            id: wheelId,
+            title: wheelConfig.title,
+            value: player,
+            note,
+            next,
+            enemyTouched: true
+          });
+          answer.textContent = player;
+          selectionNote.textContent = "";
+          answer.classList.remove("pop");
+          requestAnimationFrame(() => answer.classList.add("pop"));
+          announceSelected(player);
+          statusText.textContent = note;
+          spinning = false;
+          renderPath();
+          if (!autoRunning) setBusy(false);
+          resolve({ text: player, next, note });
+        }
+
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function manualPlayerBattleDuel(selected) {
+      stats.pendingPlayerDuel = selected.text;
+      let note = `我方出招：${selected.text}。`;
+      if (stats.playerBleedStacks > 0) {
+        const bleedDamage = dealPlayerDamage(stats.playerBleedStacks * 1.5);
+        note += `我方受到 ${formatNumber(bleedDamage)} 点流血伤害。`;
+      }
+      let next = "enemy_battle_duel";
+      if (results.talent === "挨揍的桃" && selected.text === "振刀") {
+        note += "挨揍的桃效果触发，抽到振刀，本轮重抽。";
+        stats.pendingPlayerDuel = "";
+        next = "battle_duel";
+      }
+      if (stats.hp <= 0) {
+        const reviveNote = tryPlayerBattleDefeatSave();
+        if (reviveNote) {
+          note += ` ${reviveNote}`;
+        } else {
+          next = "__end";
+          stats.pendingPlayerDuel = "";
+          note += " 我方血量归零，比赛失败。";
+          endBattle(false);
+        }
+      }
+      recordSelection(currentWheelId, getWheel(), selected, note, next, true);
+      return { ...selected, next, note };
+    }
+
+    function manualEnemyBattleDuel(selected) {
+      const player = stats.pendingPlayerDuel;
+      if (!player) {
+        statusText.textContent = "缺少我方博弈结果，回到战斗博弈转盘。";
+        return { text: "回到我方博弈", next: "battle_duel", note: "缺少我方博弈结果。" };
+      }
+      return settleEnemyBattleDuel(selected, player);
+    }
+
+    function settleEnemyBattleDuel(selected, player) {
+      const wheelId = currentWheelId;
+      const wheelConfig = getWheel();
+      const enemy = selected.text;
+      let result = judgeDuel(player, enemy);
+      let note = `我方：${player}，敌方：${enemy}。`;
+      let next = "battle_timing";
+
+      if (results.enemy_talent === "挨揍的桃" && enemy === "振刀") {
+        note += "挨揍的桃效果触发，抽到振刀，本轮重抽。";
+        recordSelection(wheelId, wheelConfig, selected, note, "enemy_battle_duel", true);
+        return { ...selected, next: "enemy_battle_duel", note };
+      }
+
+      const rawResult = result;
+      result = applyTalentDuelOverride(result);
+      if (rawResult === "draw" && result === "win") note += "相同选项被特殊天赋判定为博弈成功。";
+      if (rawResult === "draw" && result === "lose") note += "相同选项被特殊天赋判定为博弈失败。";
+      if (rawResult === "draw" && result === "both_win") note += "双方的打吗？打吗？同时触发，双方都视为博弈成功。";
+      if (rawResult === "draw" && result === "both_lose") note += "双方的搞笑赛冠军冬日川同时触发，双方都视为博弈失败。";
+
+      if (stats.enemyBleedStacks > 0) {
+        const bleedDamage = dealEnemyDamage(stats.enemyBleedStacks * 1.5);
+        note += `敌方受到 ${formatNumber(bleedDamage.amount)} 点流血伤害。${bleedDamage.healNote ? bleedDamage.healNote + "。" : ""}`;
+      }
+
+      if (result === "both_win") {
+        if (!roleAbilitiesDisabled() && hasNoHitDamageCombo() && isNoHitEnemy()) {
+          const damage = dealEnemyDamage(stats.attack * 2);
+          note += `${results.role}配合${results.talent}对无受击英雄造成2倍伤害，敌方血量 -${formatNumber(damage.amount)}。${damage.healNote ? damage.healNote + "。" : ""}`;
+        } else {
+          const damage = dealEnemyDamage(stats.attack);
+          note += `我方博弈成功，敌方血量 -${formatNumber(damage.amount)}。${damage.healNote ? damage.healNote + "。" : ""}`;
+        }
+        const enemyNoHitCombo = !roleAbilitiesDisabled() && ["武田", "火男"].includes(results.battle) && ["连招怪", "牢底的连招"].includes(results.enemy_talent) && ["胡桃", "武田"].includes(results.role);
+        const enemyDamage = enemyNoHitCombo ? stats.enemyAttack * 2 : stats.enemyAttack;
+        const actualDamage = dealPlayerDamage(enemyDamage);
+        note += enemyNoHitCombo
+          ? `敌方博弈成功，对无受击英雄造成2倍伤害，我方血量 -${formatNumber(actualDamage)}。`
+          : `敌方博弈成功，我方血量 -${formatNumber(actualDamage)}。`;
+        if (stats.redWeapon) {
+          const before = stats.hp;
+          stats.hp = Math.min(stats.maxHp, stats.hp + 1);
+          note += `红武器效果触发，恢复 ${formatNumber(stats.hp - before)} 点血量。`;
+        }
+        if ((results.talent === "牢底的连招") || (results.talent === "连招怪" && ["武田", "火男"].includes(results.role))) {
+          stats.battleWins += 1;
+          note += `特殊天赋胜场 ${stats.battleWins}/2。`;
+          if (stats.battleWins >= 2) {
+            stats.enemyHp = 0;
+            note += "我方博弈成功两次，视为获胜。";
+          }
+        }
+        if ((results.enemy_talent === "牢底的连招") || (results.enemy_talent === "连招怪" && ["武田", "火男"].includes(results.battle))) {
+          stats.enemyBattleWins += 1;
+          note += `敌方特殊天赋胜场 ${stats.enemyBattleWins}/2。`;
+          if (stats.enemyBattleWins >= 2) {
+            stats.hp = 0;
+            note += "敌方博弈成功两次，视为获胜。";
+          }
+        }
+        if (!roleAbilitiesDisabled() && results.role === "顾清寒") {
+          stats.enemyBleedStacks += 1;
+          note += `顾清寒效果触发，敌方获得第 ${stats.enemyBleedStacks} 层流血。`;
+        }
+        if (!roleAbilitiesDisabled() && results.battle === "顾清寒") {
+          stats.playerBleedStacks += 1;
+          note += `敌方顾清寒效果触发，我方获得第 ${stats.playerBleedStacks} 层流血。`;
+        }
+        stats.battleLosses = 0;
+        stats.enemyBattleLosses = 0;
+      } else if (result === "both_lose") {
+        const damageToEnemy = dealEnemyDamage(stats.attack);
+        const damageToPlayer = dealPlayerDamage(stats.enemyAttack);
+        note += `我方博弈失败，敌方血量 -${formatNumber(damageToEnemy.amount)}。${damageToEnemy.healNote ? damageToEnemy.healNote + "。" : ""}`;
+        note += `敌方博弈失败，我方血量 -${formatNumber(damageToPlayer)}。`;
+        if (!roleAbilitiesDisabled() && results.role === "顾清寒") {
+          stats.enemyBleedStacks += 1;
+          note += `顾清寒效果触发，敌方获得第 ${stats.enemyBleedStacks} 层流血。`;
+        }
+        if (!roleAbilitiesDisabled() && results.battle === "顾清寒") {
+          stats.playerBleedStacks += 1;
+          note += `敌方顾清寒效果触发，我方获得第 ${stats.playerBleedStacks} 层流血。`;
+        }
+        stats.battleLosses += 1;
+        stats.enemyBattleLosses += 1;
+      } else if (result === "win") {
+        if (!roleAbilitiesDisabled() && hasNoHitDamageCombo() && isNoHitEnemy()) {
+          const damage = dealEnemyDamage(stats.attack * 2);
+          note += `${results.role}配合${results.talent}对无受击英雄造成2倍伤害，敌方血量 -${formatNumber(damage.amount)}。${damage.healNote ? damage.healNote + "。" : ""}`;
+        } else {
+          const damage = dealEnemyDamage(stats.attack);
+          note += `博弈成功，敌方血量 -${formatNumber(damage.amount)}。${damage.healNote ? damage.healNote + "。" : ""}`;
+        }
+        if (stats.redWeapon) {
+          const before = stats.hp;
+          stats.hp = Math.min(stats.maxHp, stats.hp + 1);
+          note += `红武器效果触发，恢复 ${formatNumber(stats.hp - before)} 点血量。`;
+        }
+        if ((results.talent === "牢底的连招") || (results.talent === "连招怪" && ["武田", "火男"].includes(results.role))) {
+          stats.battleWins += 1;
+          note += `特殊天赋胜场 ${stats.battleWins}/2。`;
+          if (stats.battleWins >= 2) {
+            stats.enemyHp = 0;
+            note += "博弈成功两次，视为获胜。";
+          }
+        }
+        if (!roleAbilitiesDisabled() && results.role === "顾清寒") {
+          stats.enemyBleedStacks += 1;
+          note += `顾清寒效果触发，敌方获得第 ${stats.enemyBleedStacks} 层流血。`;
+        }
+        stats.enemyBattleLosses += 1;
+        if (!roleAbilitiesDisabled() && results.battle === "魏轻") {
+          next = "enemy_wei_qing_special";
+          note += "敌方魏轻效果触发，进入敌方魏轻专属转盘。";
+        } else if (!roleAbilitiesDisabled() && results.battle === "天海" && stats.enemyBattleLosses >= 2) {
+          next = "enemy_tianhai_special";
+          stats.enemyBattleLosses = 0;
+          note += "敌方天海效果触发，进入敌方天海专属转盘。";
+        }
+        stats.battleLosses = 0;
+        stats.enemyBattleWins = 0;
+      } else if (result === "lose") {
+        const enemyNoHitCombo = !roleAbilitiesDisabled() && ["武田", "火男"].includes(results.battle) && ["连招怪", "牢底的连招"].includes(results.enemy_talent) && ["胡桃", "武田"].includes(results.role);
+        const damage = enemyNoHitCombo ? stats.enemyAttack * 2 : stats.enemyAttack;
+        const actualDamage = dealPlayerDamage(damage);
+        note += enemyNoHitCombo
+          ? `博弈失败，敌方对无受击英雄造成2倍伤害，我方血量 -${formatNumber(actualDamage)}。`
+          : `博弈失败，我方血量 -${formatNumber(actualDamage)}。`;
+        stats.battleLosses += 1;
+        if (!roleAbilitiesDisabled() && results.battle === "顾清寒") {
+          stats.playerBleedStacks += 1;
+          note += `敌方顾清寒效果触发，我方获得第 ${stats.playerBleedStacks} 层流血。`;
+        }
+        if ((results.enemy_talent === "牢底的连招") || (results.enemy_talent === "连招怪" && ["武田", "火男"].includes(results.battle))) {
+          stats.enemyBattleWins += 1;
+          note += `敌方特殊天赋胜场 ${stats.enemyBattleWins}/2。`;
+          if (stats.enemyBattleWins >= 2) {
+            stats.hp = 0;
+            note += "敌方博弈成功两次，视为获胜。";
+          }
+        }
+        if (!roleAbilitiesDisabled() && results.role === "魏轻") {
+          next = "wei_qing_special";
+          note += "魏轻效果触发，进入魏轻专属转盘。";
+        } else if (!roleAbilitiesDisabled() && results.role === "天海" && stats.battleLosses >= 2) {
+          next = "tianhai_special";
+          stats.battleLosses = 0;
+          note += "天海效果触发，进入天海专属转盘。";
+        }
+        stats.enemyBattleLosses = 0;
+      } else {
+        note += "双方相同，本轮无事发生。";
+        if (!roleAbilitiesDisabled() && results.role === "顾清寒") {
+          stats.enemyBleedStacks += 1;
+          note += `顾清寒效果触发，敌方获得第 ${stats.enemyBleedStacks} 层流血。`;
+        }
+        if (!roleAbilitiesDisabled() && results.battle === "顾清寒") {
+          stats.playerBleedStacks += 1;
+          note += `敌方顾清寒效果触发，我方获得第 ${stats.playerBleedStacks} 层流血。`;
+        }
+      }
+
+      if (stats.hp <= 0) {
+        const reviveNote = tryPlayerBattleDefeatSave();
+        if (reviveNote) {
+          note += ` ${reviveNote}`;
+          if (stats.enemyHp <= 0) {
+            const enemySaveNote = tryEnemyBattleDefeatSave();
+            if (enemySaveNote) {
+              note += ` ${enemySaveNote}`;
+            } else {
+              const victory = resolveBattleVictory();
+              next = victory.next;
+              note += ` ${victory.note}`;
+            }
+          }
+        } else {
+          next = "__end";
+          note += " 我方血量归零，比赛失败。";
+          endBattle(false);
+        }
+      } else if (stats.enemyHp <= 0) {
+        const enemySaveNote = tryEnemyBattleDefeatSave();
+        if (enemySaveNote) {
+          note += ` ${enemySaveNote}`;
+        } else {
+          const victory = resolveBattleVictory();
+          next = victory.next;
+          note += ` ${victory.note}`;
+        }
+      }
+
+      next = normalizeBattleNext(next);
+      stats.pendingPlayerDuel = "";
+      recordSelection(wheelId, wheelConfig, selected, note, next, true);
+      return { ...selected, next, note };
+    }
+
+    function spinEnemyBattleDuel() {
+      const options = getActiveOptions();
+      if (!options.length) {
+        statusText.textContent = "敌方战斗博弈转盘没有可抽选项，请检查配置。";
+        return Promise.resolve(null);
+      }
+      const wheelId = currentWheelId;
+      const wheelConfig = getWheel();
+      const player = stats.pendingPlayerDuel;
+      if (!player) {
+        statusText.textContent = "缺少我方博弈结果，回到战斗博弈转盘。";
+        return Promise.resolve({ text: "回到我方博弈", next: "battle_duel", note: "缺少我方博弈结果。" });
+      }
+      spinning = true;
+      setBusy(true);
+      answer.textContent = "???";
+      selectionNote.textContent = "";
+      statusText.textContent = "敌方战斗博弈中...";
+
+      const enemyIndex = chooseWeightedIndex(options);
+      const segments = getSegments(options);
+      const targetCenter = segments[enemyIndex].center;
+      const pointerAngle = -Math.PI / 2;
+      const extraTurns = 5 + Math.floor(Math.random() * 3);
+      const startRotation = rotation;
+      const targetRotation = pointerAngle - targetCenter + extraTurns * Math.PI * 2;
+      const duration = autoRunning ? 2400 : 3300;
+      const startTime = performance.now();
+      lastSpinTickAt = 0;
+
+      return new Promise((resolve) => {
+        function frame(now) {
+          const progress = Math.min((now - startTime) / duration, 1);
+          rotation = startRotation + (targetRotation - startRotation) * easeOutQuint(progress);
+          drawWheel();
+          playSpinTick(now, progress);
+
+          if (progress < 1) {
+            requestAnimationFrame(frame);
+            return;
+          }
+
+          rotation = normalizeAngle(rotation);
+          const settled = settleEnemyBattleDuel(options[enemyIndex], player);
+          spinning = false;
+          if (!autoRunning) setBusy(false);
+          resolve(settled);
+        }
+
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function pushUndoPoint() {
+      undoStack.push({
+        currentWheelId,
+        rotation,
+        results: clone(results),
+        history: clone(history),
+        stats: clone(stats)
+      });
+    }
+
+    function goBackOneStep() {
+      if (spinning || autoRunning) return;
+      const snapshot = undoStack.pop();
+      if (!snapshot) {
+        statusText.textContent = "已经没有可以回退的步骤。";
+        return;
+      }
+      currentWheelId = snapshot.currentWheelId;
+      rotation = snapshot.rotation;
+      results = clone(snapshot.results);
+      history = clone(snapshot.history);
+      stats = clone(snapshot.stats);
+      resultSheet.classList.remove("show");
+      renderScene();
+      statusText.textContent = "已回到上一步。";
+      setBusy(false);
+    }
+
+    async function runAuto() {
+      if (autoRunning || spinning) return;
+      if (!applyConfigFromText(false, false)) return;
+      restart(false);
+      autoRunning = true;
+      autoPaused = false;
+      setBusy(true);
+
+      while (currentWheelId !== "__end") {
+        await waitWhilePaused();
+        renderScene();
+        await waitWithPause(520);
+        const selected = await spinCurrent();
+        if (!selected) break;
+        const nextId = selected.next || resolveNext(selected);
+        await waitWithPause(getPostSelectionDelay(nextId));
+        moveNext(nextId);
+      }
+
+      autoRunning = false;
+      autoPaused = false;
+      setBusy(false);
+      showSummary("流程已完成");
+    }
+
+    function toggleAutoPause() {
+      if (!autoRunning) return;
+      autoPaused = !autoPaused;
+      pauseBtn.textContent = autoPaused ? "继续" : "暂停";
+      statusText.textContent = autoPaused ? "自动抽取已暂停" : "自动抽取继续";
+    }
+
+    async function spinAndAdvance() {
+      if (spinning || autoRunning) return;
+      const selected = await spinCurrent();
+      if (!selected) return;
+      const nextId = selected.next || resolveNext(selected);
+      await wait(getPostSelectionDelay(nextId));
+      moveNext(nextId);
+      if (currentWheelId === "__end") showSummary("流程已完成");
+    }
+
+    async function manualAdvance() {
+      if (spinning || autoRunning) return;
+      if (!applyConfigFromText(false, false)) return;
+      const options = getActiveOptions();
+      const index = Number(manualSelect.value);
+      const selected = options[index];
+      if (!selected) {
+        statusText.textContent = "请选择一个当前转盘结果。";
+        return;
+      }
+      pushUndoPoint();
+      let resolved;
+      if (currentWheelId === "battle_duel") {
+        resolved = manualPlayerBattleDuel(selected);
+      } else if (currentWheelId === "enemy_battle_duel") {
+        resolved = manualEnemyBattleDuel(selected);
+      } else {
+        resolved = applyNormalSelection(selected, currentWheelId, getWheel());
+      }
+      const nextId = resolved.next || resolveNext(resolved);
+      await wait(getPostSelectionDelay(nextId));
+      moveNext(nextId);
+      if (currentWheelId === "__end") showSummary("流程已完成");
+    }
+
+    function moveNext(nextId) {
+      if (!nextId || nextId === "__end") {
+        currentWheelId = "__end";
+        statusText.textContent = "流程已结束";
+        return;
+      }
+      if (!config.wheels[nextId]) {
+        currentWheelId = "__end";
+        statusText.textContent = `找不到下一转盘：${nextId}`;
+        return;
+      }
+      currentWheelId = nextId;
+      rotation = -Math.PI / 2;
+      renderScene();
+      setBusy(false);
+    }
+
+    function renderPath() {
+      const chips = history.map((item) => (
+        `<div class="path-chip">${escapeHtml(item.value)}</div>`
+      ));
+      if (currentWheelId !== "__end") {
+        chips.push(`<div class="path-chip active">${escapeHtml(currentWheelId)}</div>`);
+      }
+      pathEl.innerHTML = chips.join("");
+    }
+
+    function getEndingTitle(message) {
+      const endingText = history.map((item) => `${item.value} ${item.note || ""}`).join(" ");
+      if (endingText.includes("比赛失败")) return "比赛失败";
+      if (endingText.includes("血量归零") || endingText.includes("血量归0") || endingText.includes("游戏结束")) return "比赛失败";
+      if (endingText.includes("比赛胜利")) return "比赛胜利";
+      return message || "流程已完成";
+    }
+
+    function showSummary(message) {
+      const title = getEndingTitle(message);
+      statusText.textContent = title;
+      const heading = resultSheet.querySelector("h2");
+      if (heading) heading.textContent = title;
+      if (title === "比赛胜利") {
+        playVictorySound();
+        announceSelected("比赛胜利");
+      } else if (title === "比赛失败") {
+        playTone(240, 0.18, 0.055, "sawtooth");
+        window.setTimeout(() => playTone(170, 0.22, 0.045, "sawtooth"), 120);
+      }
+      const rows = history.map((item) => `
+        <div class="summary-row">
+          <span>${escapeHtml(item.title)}</span>
+          <b>${escapeHtml(item.value)}${item.note ? "：" + escapeHtml(item.note) : ""}</b>
+        </div>
+      `).join("") || `<div class="summary-row"><span>还没有抽取记录</span><b>---</b></div>`;
+      summary.innerHTML = `${rows}
+        <div class="summary-row">
+          <span>最终属性</span>
+          <b>血量 ${formatNumber(stats.hp)}/${formatNumber(stats.maxHp)}，攻击力 ${formatNumber(stats.attack)}，敌方血量 ${formatNumber(stats.enemyHp)}/${formatNumber(stats.enemyMaxHp)}，敌方攻击力 ${formatNumber(stats.enemyAttack)}</b>
+        </div>`;
+      resultSheet.classList.add("show");
+      renderPath();
+    }
+
+    function restart(render = true) {
+      currentWheelId = config.start;
+      rotation = -Math.PI / 2;
+      results = {};
+      history = [];
+      undoStack = [];
+      stats = {
+      hp: 4,
+      maxHp: 4,
+      attack: 1,
+      weapon: "",
+      armor: "",
+      enemyHp: 4,
+      enemyMaxHp: 4,
+      enemyAttack: 1,
+      enemyWeapon: "",
+      enemyArmor: "",
+      battleLosses: 0,
+      enemyBattleLosses: 0,
+      battleWins: 0,
+      enemyBattleWins: 0,
+      battleVictories: 0,
+      redWeapon: false,
+      redSwordTriggered: false,
+      returnAfterInsert: "",
+      day2Power: false,
+      enemyDay2Power: false,
+      deerRevived: false,
+      enemyDeerRevived: false,
+      inBattle: false,
+      huiyangBattle: false,
+      yangjiBattle: false,
+      afterBattleNext: "",
+      afterBeastNext: "",
+      beastPower: "",
+      sunPower: false,
+      suzakuUsed: false,
+      pendingEnemyHpDelta: 0,
+      pendingPlayerDuel: "",
+      enemyBleedStacks: 0,
+      playerBleedStacks: 0,
+      finalBattlesRemaining: 0,
+      bloodCompareBattle: false,
+      lateEnemyBoost: false
+    };
+      autoRunning = false;
+      autoPaused = false;
+      spinning = false;
+      renderStats();
+      setBusy(false);
+      if (render) renderScene();
+    }
+
+    function setBusy(isBusy) {
+      autoBtn.disabled = isBusy || autoRunning;
+      pauseBtn.disabled = !autoRunning;
+      pauseBtn.textContent = autoPaused ? "继续" : "暂停";
+      nextBtn.disabled = isBusy || autoRunning;
+      hubBtn.disabled = isBusy || autoRunning;
+      backBtn.disabled = isBusy || autoRunning || !undoStack.length;
+      restartBtn.disabled = spinning;
+      exampleBtn.disabled = isBusy || autoRunning;
+      manualBtn.disabled = isBusy || autoRunning || !getActiveOptions().length;
+      refreshManualBtn.disabled = isBusy || autoRunning;
+      manualSelect.disabled = isBusy || autoRunning;
+      lingerToggle.disabled = isBusy || autoRunning;
+    }
+
+    function saveConfig(showMessage = true) {
+      try {
+        const nextConfig = readConfigFromText();
+        localStorage.setItem(STORAGE_KEY, pretty(nextConfig));
+        if (showMessage) statusText.textContent = "已保存到本机";
+      } catch (error) {
+        if (showMessage) statusText.textContent = error.message || "保存失败";
+      }
+    }
+
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => saveConfig(false), 450);
+    }
+
+    function loadSavedConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        config = normalizeConfig(JSON.parse(raw));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function wait(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function waitWhilePaused() {
+      while (autoRunning && autoPaused) {
+        await wait(120);
+      }
+    }
+
+    async function waitWithPause(ms) {
+      const endAt = performance.now() + ms;
+      while (performance.now() < endAt) {
+        await waitWhilePaused();
+        await wait(Math.min(120, Math.max(0, endAt - performance.now())));
+      }
+    }
+
+    function getPostSelectionDelay(nextId) {
+      const base = nextId === "__end" ? 650 : 180;
+      return base + (lingerToggle.checked ? 1500 : 0);
+    }
+
+    configText.addEventListener("input", scheduleSave);
+    wheel.addEventListener("click", (event) => {
+      const index = getWheelOptionIndexFromPointer(event);
+      if (index >= 0) chooseCurrentOptionByClick(index);
+    });
+    autoBtn.addEventListener("click", runAuto);
+    pauseBtn.addEventListener("click", toggleAutoPause);
+    nextBtn.addEventListener("click", spinAndAdvance);
+    hubBtn.addEventListener("click", spinAndAdvance);
+    manualBtn.addEventListener("click", manualAdvance);
+    refreshManualBtn.addEventListener("click", renderManualOptions);
+    backBtn.addEventListener("click", goBackOneStep);
+    restartBtn.addEventListener("click", () => {
+      if (applyConfigFromText(false)) restart(true);
+    });
+    exampleBtn.addEventListener("click", () => {
+      config = clone(defaultConfig);
+      configText.value = pretty(config);
+      saveConfig(false);
+      restart(true);
+      statusText.textContent = "已恢复分支示例";
+    });
+
+    loadSavedConfig();
+    configText.value = pretty(config);
+    restart(true);
+  </script>
+</body>
+</html>
+
